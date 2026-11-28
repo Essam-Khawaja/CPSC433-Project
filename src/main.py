@@ -25,7 +25,7 @@ def nonnegativeInteger(name, value) -> int:
 
     return number
 
-# Check if the argument is cool and in format 😎
+# Check if the argument is cool and in format
 def checkArgs(arguments) -> dict:
     if len(arguments) != 9:
         raise ValueError("Expected an input filename and eight numeric arguments")
