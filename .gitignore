@@ -17,5 +17,4 @@ env/
 __pycache__/
 *.py[cod]
 
-# Claude Code: local tool state (worktrees, settings) never belongs in the repo
 .claude/
