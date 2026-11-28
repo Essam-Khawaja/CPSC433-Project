@@ -2,10 +2,46 @@
 from core.assignment import Assignment
 
 class ConstraintChecker:
+    # TODO: Centralize all hard-rule decisions here (proposal Secs. 2.1-2.2).
+    # Planned validateProblem, called once before either search:
+    # 1. Reject duplicate component IDs and duplicate (kind, day, start) slots.
+    # 2. Validate original clock text, weekday sets, durations, and permitted start grids:
+    #    LEC MO: 8:00..20:00 every 60 minutes; TU: 8:00..18:30 every 90.
+    #    TUT MO/TU: 8:00..20:00 every 60; FR: 8:00..18:00 every 120.
+    # 3. Reject negative capacities/minimums and AL capacity above total capacity.
+    # 4. Reject self-incompatibility and invalid mandatory references/types.
+    # 5. Verify each triggered 851/913 assessment was generated exactly once.
+    # Preserve all fixed-assignment statements; contradictory ones have no legal placement.
+    # An unavailable assessment room means infeasibility, not invented capacity.
+    #
+    # Planned allowsPlacement(component, slot), independent of current occupancy:
+    # 1. Require a known component and a registered slot of the correct type.
+    # 2. C5: require AL availability when the component needs active learning.
+    # 3. C8: match every mandatory assignment supplied for this component.
+    # 4. C9: reject its unwanted slots.
+    # 5. C10: require a start >= 18:00 for LEC 9 sections and attached tutorials.
+    # 6. C12: reject the TU 11:00 lecture slot.
+    # 7. C13: require each special assessment at TU/TH 18:00-19:00.
+    # Planned candidateSlots(component): filter registered slots through allowsPlacement.
+    #
+    # Planned mustNotOverlap(a, b), evaluated symmetrically:
+    # 1. C6: match a tutorial to its named lecture, or every section if shared.
+    # 2. C7: recognize either ordering of an explicit incompatibility.
+    # 3. C11: recognize any two 500-level lectures, across all programs.
+    # 4. C13: link each special assessment to every component of its source course.
+    # Keep any lookup indexes here; do not depend on ProblemInst's filtered domains
+    # or augmented conflict graph to decide whether a hard rule holds.
     def __init__(self, prob):
         self.prob = prob
 
     def canAssign(self, component, slot, assignment):
+        # TODO: Replace the domain/graph dependency with the centralized helpers.
+        # 1. Reject a component already present in this consistent partial assignment.
+        # 2. Reject a placement unless allowsPlacement accepts it.
+        # 3. C1/C2: check total occupancy after adding the component.
+        # 4. C3/C4: also check AL occupancy if required; AL uses total capacity too.
+        # 5. For each placed component, reject overlapping slots when mustNotOverlap.
+        # 6. Otherwise accept; callers must maintain counts through Assignment.add/remove.
         # If component in placements already
         if component in assignment.placements:
             return False
@@ -33,6 +69,8 @@ class ConstraintChecker:
         return True
 
     def legalSlots(self, component, assignment):
+        # TODO: Iterate checker.candidateSlots(component), not prob.domain(component).
+        # Keep only slots accepted by canAssign against the current partial assignment.
         # Start with an empty list.
         final_slots = []
 
@@ -48,6 +86,8 @@ class ConstraintChecker:
 
 
     def isConsistent(self, assignment):
+        # TODO: Keep rebuilding from placements through the same canAssign checks.
+        # Recompute counts in temp; do not trust the supplied assignment's cached counts.
         temp = Assignment()
 
         for component, slot in assignment.placements.items():
@@ -62,6 +102,8 @@ class ConstraintChecker:
         return True
 
     def isValid(self, assignment):
+        # TODO: Require every expected component, including generated assessments, once.
+        # Then use isConsistent; do not maintain a separate copy of the hard rules.
         '''
         First check: is the timetable complete?
         assignments.placements is a dictionary mapping components to slots. Iterating over a dictionary gives its keys, so this produces the set of assigned components.

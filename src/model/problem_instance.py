@@ -7,6 +7,12 @@ from model.slot import Slot
 
 
 class ProblemInst:
+    # TODO: After migrating checks, keep this class responsible for data preparation only.
+    # 1. Retain the original restrictions without filtering domains or adding conflicts.
+    # 2. Create required assessment objects and link tutorials to lecture objects.
+    # 3. Finalize components before constructing ConstraintChecker.
+    # 4. Retire domains/domain/isAllowed/buildDomains/buildConflicts after caller migration.
+    # Keep raw input restrictions separate from derived assessment metadata.
     def __init__(self, name, lectures, tutorials, lec_slots, tut_slots, not_compatible, unwanted, preferences, pairs, partial_assignments):
         # Raw data from the parser
         self.name = name
@@ -38,6 +44,9 @@ class ProblemInst:
         return self.domains[comp]
 
     def addSpecialBookings(self):
+        # TODO: Keep object creation and any zero-capacity missing-slot placeholder here.
+        # Stop appending special rules to partial/not_compatible after migration:
+        # ConstraintChecker must enforce their fixed times and source-course conflicts.
         # C13: one assessment per course, not one per lecture section.
         for source_number, booking_number in ((351, 851), (413, 913)):
             triggered = any(
@@ -93,6 +102,8 @@ class ProblemInst:
                 print(f"Warning: no lecture found for {tutorial}")
 
     def addConflict(self, a, b):
+        # TODO: Move conflict decisions and self-incompatibility rejection to the checker.
+        # Retire this helper with buildConflicts; retain the original input statements.
         if a is b:
             return
         self.conflicts[a].add(b)
@@ -130,6 +141,8 @@ class ProblemInst:
                 self.addConflict(fiveHundreds[i], fiveHundreds[j])
 
     def buildDomains(self):
+        # TODO: Move these rules into ConstraintChecker.allowsPlacement/candidateSlots.
+        # Preserve all fixed statements so contradictions cannot be overwritten.
         """
         The domain considers a lot of other hard constraints:
             C5: AL class shouldn't go into a class with al = 0

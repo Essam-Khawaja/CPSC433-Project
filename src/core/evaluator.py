@@ -132,6 +132,11 @@ class Evaluator:
         return score
 
     def evalPair(self, assignment):
+        # TODO: Confirm the pairing rule before changing scoring.
+        # Proposal Sec. 2.3 allows same-type pairs; D2L Input p. 2 also lists mixed pairs.
+        # If the instructor confirms same-type only, reject mixed pairs while parsing.
+        # Otherwise, obtain the required meaning of "same time", then use it here.
+        # Do not guess that any overlap satisfies a mixed pairing request.
         score = 0
 #         # Pairing means the SAME slot, not merely overlapping times.
 #         # Count each supplied request; the proposal assumes same-type pairs.

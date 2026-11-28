@@ -14,21 +14,32 @@ class SetBasedHillClimb:
         self.checker = checker  # The constraint checker
         self.evaluator = evaluator  # The evaluator
         self.budget = budget    # The budget of the problem; how much we want to spend to solve it
+        # TODO: Pass the shared checker when updating NeighbourhoodGenerator's constructor.
         self.neighbourhood = NeighbourhoodGenerator(problem)
 
 
     def search(self, initialAssignment: Assignment) -> SetResult:
+        # TODO: Finish the rename consistently; current/best are still used below.
+        # 1. Initialize currentAssignment from the valid starting timetable.
+        # 2. Start each scan with bestAssignment equal to currentAssignment.
+        # 3. Generate candidates from currentAssignment; retain the lowest-score one.
+        # 4. Update currentAssignment from bestAssignment after the scan.
+        # 5. Return that same currentAssignment on every stopping path.
+        # Preserve strict improvement and retain any improvement found before timeout.
+        # Make sure it still is within hard constraints
         if not self.checker.isValid(initialAssignment):
             raise ValueError("hill climbing requires a complete valid time table")
-        current = initialAssignment.copy()
-        currentScore = self.evaluator.eval(current)
+
+        # TODO: Make sure no backtracking; might not need to copy here
+        currentAssignment = initialAssignment.copy()
+        currentScore = self.evaluator.eval(currentAssignment)
 
         while True:
             # No need to hill climb if already optimized
             if currentScore == 0:
                 return SetResult("ZERO_PENALTY",current, currentScore)
 
-            best = current  # Stores the best assignment we have
+            bestAssignment = currentAssignment  # Stores the best assignment we have
             bestScore = currentScore    # Stores the best score we have
             scanComplete = True # For knowing if the loop scan is done
 
@@ -59,7 +70,7 @@ class SetBasedHillClimb:
                 if bestScore == 0:
                     return SetResult("ZERO_PENALTY", best, bestScore)
 
-            # preserve improvements found even if the scan was interrupted
+            # Preserve improvements found even if the scan was interrupted
             improved = bestScore < currentScore
             current = best
             currentScore = bestScore

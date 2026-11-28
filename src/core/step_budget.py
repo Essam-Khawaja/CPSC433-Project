@@ -1,6 +1,5 @@
 """Shared limit on search work rather than elapsed time."""
 
-
 class StepBudget:
     def __init__(self, max_steps: int):
         if max_steps < 0:

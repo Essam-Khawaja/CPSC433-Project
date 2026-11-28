@@ -3,14 +3,20 @@ from core.assignment import Assignment
 
 class ExtensionRule:
     def apply(self, current, problem, checker):
+        # TODO: Preserve the rebuild-from-empty approach after centralizing checks.
+        # Remove old placements conceptually before evaluating replacements, so swaps
+        # between full slots remain possible. Route every placement through canAssign.
+        # Return only a complete candidate accepted by checker.isValid.
         # Depending on which object is calling apply, the Move or Swap version of replacements will be called.
         # Assumes current is a complete, valid assignment.
-        changes = self.replacements(current)
+        changes: dict = self.replacements(current)
         candidate = Assignment()
 
         for component in problem.components:
             # Use the replacement if this component changes.
             # Otherwise, preserve its current slot.
+
+            # changes.get() allows us to find the component from the problem
             slot = changes.get(component, current.placements[component])
 
             if not checker.canAssign(component, slot, candidate):
@@ -31,7 +37,9 @@ class Move(ExtensionRule):
         self.destination_slot = destination # Where it should go.
 
     def replacements(self, current):
-        return {self.component: self.destination_slot}
+        return {
+            self.component: self.destination_slot
+        }
 
 class Swap(ExtensionRule):
     def __init__(self, a, b):

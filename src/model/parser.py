@@ -64,6 +64,8 @@ def readInput(file_path: str) -> dict:
     }
 
     # Lookups used to turn names in later sections into objects
+    # TODO: Preserve every parsed definition for checker.validateProblem to inspect.
+    # Duplicate-ID rejection belongs there, before any search can use these lookups.
     components = {}   # "CPSC 231 LEC 01" -> Lecture/Tutorial
     lecSlots = {}     # ("MO", 480) -> Slot
     tutSlots = {}     # ("MO", 480) -> Slot
@@ -105,6 +107,9 @@ def readInput(file_path: str) -> dict:
 
                     day = fields[0]
                     time = fields[1]
+                    # TODO: Retain definitions and source lines for checker validation.
+                    # checker.validateProblem rejects duplicate (kind, day, start) slots.
+                    # Do not merge capacities; reuse lookup objects for references.
                     slot = Slot(kind, day, time, int(fields[2]), int(fields[3]), int(fields[4]))
 
                     data[currentSection].append(slot)
@@ -193,6 +198,11 @@ def readInput(file_path: str) -> dict:
     data["unwanted"] = unwanted
 
     preferences = []
+    # TODO: Handle unusable preferences locally (D2L Input, pp. 3-4, sample p. 6).
+    # 1. Resolve the component and its preferred slot.
+    # 2. For an unknown reference, warn on stderr and skip only that preference.
+    # 3. Validate a nonnegative integer preference value, then retain the entry.
+    # Do not weaken reference checks for mandatory restrictions or assignments.
     for fields in data["preferences"]:
         # Order here is: day, time, component, value
         comp = findComponent(fields[2])

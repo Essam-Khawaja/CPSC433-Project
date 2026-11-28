@@ -1,4 +1,5 @@
 """OR-tree search result."""
+from core.assignment import Assignment
 
 class OrResult:
     def __init__(self, outcome, assignment) -> None:

@@ -1,10 +1,13 @@
 """Run OR-tree feasibility search followed by set-based improvement."""
 
 # Needed to read arguments through the command line interface
-from model.components import Component
+from setbased.set_result import SetResult
+from core.assignment import Assignment
+from ortree.or_result import OrResult
 import sys
 
 # All of our lovely classes
+from model.components import Component
 from core.constraint_checker import ConstraintChecker
 from core.evaluator import Evaluator
 from core.step_budget import StepBudget
@@ -14,7 +17,7 @@ from ortree.or_tree_search import ORTreeSearch
 from setbased.hill_climber import SetBasedHillClimb
 
 # Just a nice helper class; returns the number if it is positive otherwise gives out an error
-def nonnegativeInteger(name, value) -> int:
+def checkInteger(name, value) -> int:
     try:
         number = int(value)
     except ValueError as error:
@@ -41,12 +44,14 @@ def checkArgs(arguments) -> dict:
         "penSection",
     )
 
+    # args will be the dictionary we use
+    # CLI inputs are usually a 1D list; this makes it easier to access
     args = {"inputPath": arguments[0]}
 
     # The zip function allows us to create a 2D array fast and then iterate over it.
     # Essentially, this would create [[numericNames[0], arguments[0]], ...], and we can iterate over that
     for name, value in zip(numericNames, arguments[1:]):
-        args[name] = nonnegativeInteger(name, value)
+        args[name] = checkInteger(name, value)
 
     return args
 
@@ -76,9 +81,9 @@ def printTimetable(assignment, score) -> None:
         slot = assignment.placements[component]
         print(f"{component.id} : {slot.day}, {slot.start_time}")
 
-# Will comment this out later, literally at work rn and my break's about to end lmao so yeah I'll explain it some other time
 def main():
     try:
+        # First argument in CLI is the python file itself
         args = checkArgs(sys.argv[1:])
     except ValueError as error:
         print(f"Argument error: {error}", file=sys.stderr)
@@ -91,6 +96,10 @@ def main():
         print(f"Input error: {error}", file=sys.stderr)
         return 2
 
+    # TODO: Construct the checker and call validateProblem before either search.
+    # Include this in input-error handling; report malformed definitions clearly.
+    # Pass this same checker to both stages and the neighbourhood generator.
+    # Keep contradictory scheduling requirements distinct from malformed input.
     checker = ConstraintChecker(problem)
     evaluator = Evaluator(
         problem=problem,
@@ -103,10 +112,18 @@ def main():
         pen_notpaired=args["penNotPaired"],
         pen_section=args["penSection"],
     )
+
+    # TODO: Use the shared elapsed-time limit promised in proposal Secs. 3 and 8.
+    # 1. Set a deadline using a monotonic clock before starting OR-tree search.
+    # 2. Pass the same deadline through both search stages; do not restart the timer.
+    # 3. On expiry, report an early stop, not infeasibility or optimality.
+    # 4. Return the best complete valid timetable if one has been found.
+    # The current step limit is not an elapsed-time limit; update timeout messages too.
     budget = StepBudget(100000)
 
-    orSearch = ORTreeSearch(problem, checker, budget)
-    orResult = orSearch.search()
+    # The separate OrResult class makes it easy to get back the assignment that is valid
+    orSearch: ORTreeSearch = ORTreeSearch(problem, checker, budget)
+    orResult: OrResult = orSearch.search()
 
     if orResult.outcome == "TIMEOUT":
         print(
@@ -119,8 +136,9 @@ def main():
         print("No feasible timetable exists.", file=sys.stderr)
         return 1
 
-    hillClimber = SetBasedHillClimb(problem, checker, evaluator, budget)
-    finalResult = hillClimber.search(orResult.assignment)
+    # TODO: Update Hill Climber with random spawns and then check from there to find the lowest
+    hillClimber: SetBasedHillClimb = SetBasedHillClimb(problem, checker, evaluator, budget)
+    finalResult: SetResult = hillClimber.search(orResult.assignment)
 
     if finalResult.outcome == "TIMEOUT":
         print(
@@ -130,7 +148,6 @@ def main():
 
     printTimetable(finalResult.assignment, finalResult.score)
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
