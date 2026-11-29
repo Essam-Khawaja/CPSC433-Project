@@ -6,20 +6,20 @@ the pipeline is not implemented yet.
 
 ## Layout and ownership
 
-| Path | Responsibility | Owner role |
-| --- | --- | --- |
-| `main.py` | Connect parsing, searches, and output | Pipeline integration |
-| `model/` | Slots, components, domains, conflict graph, input parsing, 851/913 bookings | Parser owner |
-| `core/assignment.py` | Timetable assignments and slot counters | Shared core |
-| `core/constraint_checker.py` | `canAssign`, `legalSlots`, `isValid` | Checker owner |
-| `core/evaluator.py` | `eval`, `deltaMove` | Evaluator owner |
-| `core/time_budget.py` | Shared search time budget | Shared core |
-| `ortree/` | OR-tree nodes, feasibility search, results | OR-tree owner |
-| `setbased/` | Extension rules, moves, swaps, neighbourhood, hill climbing, results | Set-based owner |
-| `output/` | Final timetable output | Pipeline integration |
-| `tests/` | Component tests and end-to-end pipeline tests | Respective module owners |
-| `tests/fixtures/` | Paper's tiny example and brute-force reference solver | Shared testing |
-| `inputs/` | Course sample input files, including `input.txt` | Parser owner |
+| Path                          | Responsibility                                                                | Owner role                |
+| ---                           | ---                                                                           | ---                       |
+| `main.py`                     | Connect parsing, searches, and output                                         | Pipeline integration      |
+| `model/`                      | Slots, components, domains, conflict graph, input parsing, 851/913 bookings   | Parser owner              |
+| `core/assignment.py`          | Timetable assignments and slot counters                                       | Shared core               |
+| `core/constraint_checker.py`  | `canAssign`, `legalSlots`, `isValid`                                          | Checker owner             |
+| `core/evaluator.py`           | `eval`, `deltaMove`                                                           | Evaluator owner           |
+| `core/time_budget.py`         | Shared search time budget                                                     | Shared core               |
+| `ortree/`                     | OR-tree nodes, feasibility search, results                                    | OR-tree owner             |
+| `setbased/`                   | Extension rules, moves, swaps, neighbourhood, hill climbing, results          | Set-based owner           |
+| `output/`                     | Final timetable output                                                        | Pipeline integration      |
+| `tests/`                      | Component tests and end-to-end pipeline tests                                 | Respective module owners  |
+| `tests/fixtures/`             | Paper's tiny example and brute-force reference solver                         | Shared testing            |
+| `inputs/`                     | Course sample input files, including `input.txt`                              | Parser owner              |
 
 `genetic_algorithm.py` remains at this directory's root and is unchanged.
 

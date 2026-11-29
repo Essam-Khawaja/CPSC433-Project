@@ -1,12 +1,12 @@
-"""Run OR-tree feasibility search followed by set-based improvement."""
+"""Run OR-tree search followed by set-based improvement."""
 
-# Needed to read arguments through the command line interface
+# Needed to read arguments through the command line interface.
 from setbased.set_result import SetResult
 from core.assignment import Assignment
 from ortree.or_result import OrResult
 import sys
 
-# All of our lovely classes
+# All of our lovely classes.
 from model.components import Component
 from core.constraint_checker import ConstraintChecker
 from core.evaluator import Evaluator
@@ -16,7 +16,7 @@ from model.problem_instance import ProblemInst
 from ortree.or_tree_search import ORTreeSearch
 from setbased.hill_climber import SetBasedHillClimb
 
-# Just a nice helper class; returns the number if it is positive otherwise gives out an error
+# Helper class; returns the number if it is positive otherwise gives out an error.
 def checkInteger(name, value) -> int:
     try:
         number = int(value)
@@ -28,7 +28,7 @@ def checkInteger(name, value) -> int:
 
     return number
 
-# Check if the argument is cool and in format
+# Check if the argument is in format.
 def checkArgs(arguments) -> dict:
     if len(arguments) != 9:
         raise ValueError("Expected an input filename and eight numeric arguments")
@@ -44,12 +44,12 @@ def checkArgs(arguments) -> dict:
         "penSection",
     )
 
-    # args will be the dictionary we use
-    # CLI inputs are usually a 1D list; this makes it easier to access
+    # args will be the dictionary we use.
+    # CLI inputs should be a 1D list; this makes it easier to access.
     args = {"inputPath": arguments[0]}
 
     # The zip function allows us to create a 2D array fast and then iterate over it.
-    # Essentially, this would create [[numericNames[0], arguments[0]], ...], and we can iterate over that
+    # Essentially, this would create [[numericNames[0], arguments[0]], ...], and we can iterate over that.
     for name, value in zip(numericNames, arguments[1:]):
         args[name] = checkInteger(name, value)
 
@@ -71,7 +71,7 @@ def readProblem(inputPath) -> ProblemInst:
         partial_assignments=data["partial assignments"],
     )
 
-# Temp print function for debug
+# Temporary print function for debugging.
 def printTimetable(assignment, score) -> None:
     print(f"Eval-value: {score}")
 
