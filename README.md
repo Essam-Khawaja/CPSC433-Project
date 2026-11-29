@@ -1,22 +1,22 @@
 # CPSC 433 Project — Course Timetabling via Three Search Paradigms
 
 Group project proposal for CPSC 433 (Artificial Intelligence), University of Calgary, Fall 2026.
-It proposes two search systems for the course timetabling problem: OR-tree feasibility followed
+We proposed two search systems for the course timetabling problem: OR-tree feasibility followed
 by set-based improvement (Proposal A), and OR-tree feasibility followed by AND-tree
-branch-and-bound (Proposal B).
+branch-and-bound (Proposal B). We will be implementing Proposal A.
 
 ## How Things Will Work (By Yours Truly Essam-Kun)
 
 This is me breaking down the problem from our PDF into code ideas. Will not implement on my own cause I do want everyone to work on it, but I am abstracting it beforehand so that we do not waste a lot of time on Tuesday.
 
-### Our basic building blokcs:
+### Our basic building blocks:
 
 1. Parser: Read the file and turn it into our objects:
 
 - Slot Obj
 - Lec Obj -> has the lecture number
 - Tut Obj
-- Note: We need to define the connection between lecture and tutorial as well, idk how but we need to
+- Note: We need to define the connection between lecture and tutorial as well, idk how but we need to.
 
 2. ProblemInstance: Preprocessing the objects. Before we put it to work, we take all the slots, lecs, tuts, and assign stuff to them like their domain and shi
 
