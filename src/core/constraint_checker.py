@@ -1,166 +1,307 @@
-"""Hard-constraint checks: canAssign, legalSlots, and isValid."""
+"""Hard constraints with one shared check for partial and complete timetables."""
+
 from core.assignment import Assignment
 
+
 class ConstraintChecker:
-    # TODO: Centralize all hard-rule decisions here (proposal Secs. 2.1-2.2).
-    # Planned validateProblem, called once before either search:
-    # 1. Reject duplicate component IDs and duplicate (kind, day, start) slots.
-    # 2. Validate original clock text, weekday sets, durations, and permitted start grids:
-    #    LEC MO: 8:00..20:00 every 60 minutes; TU: 8:00..18:30 every 90.
-    #    TUT MO/TU: 8:00..20:00 every 60; FR: 8:00..18:00 every 120.
-    # 3. Reject negative capacities/minimums and AL capacity above total capacity.
-    # 4. Reject self-incompatibility and invalid mandatory references/types.
-    # 5. Verify each triggered 851/913 assessment was generated exactly once.
-    # Preserve all fixed-assignment statements; contradictory ones have no legal placement.
-    # An unavailable assessment room means infeasibility, not invented capacity.
-    #
-    # Planned allowsPlacement(component, slot), independent of current occupancy:
-    # 1. Require a known component and a registered slot of the correct type.
-    # 2. C5: require AL availability when the component needs active learning.
-    # 3. C8: match every mandatory assignment supplied for this component.
-    # 4. C9: reject its unwanted slots.
-    # 5. C10: require a start >= 18:00 for LEC 9 sections and attached tutorials.
-    # 6. C12: reject the TU 11:00 lecture slot.
-    # 7. C13: require each special assessment at TU/TH 18:00-19:00.
-    # Planned candidateSlots(component): filter registered slots through allowsPlacement.
-    #
-    # Planned mustNotOverlap(a, b), evaluated symmetrically:
-    # 1. C6: match a tutorial to its named lecture, or every section if shared.
-    # 2. C7: recognize either ordering of an explicit incompatibility.
-    # 3. C11: recognize any two 500-level lectures, across all programs.
-    # 4. C13: link each special assessment to every component of its source course.
-    # Keep any lookup indexes here; do not depend on ProblemInst's filtered domains
-    # or augmented conflict graph to decide whether a hard rule holds.
+    # TODO: Validate duplicate definitions and permitted slot patterns before search.
     def __init__(self, prob):
         self.prob = prob
 
-    def allowsPlacement(self, component, slot):
-        """Check rules that depend only on this component and slot."""
-        if component not in self.prob.components:
-            return False
+    def checkConstraints(self, assignment, requireComplete=False):
+        """Check proposal C1-C13 using placements, not cached counts or conflicts."""
+        # Find all the placements in the problem
+        placements = assignment.placements
 
-        if component.is_lecture():
-            registered_slots = self.prob.lec_slots
-            expected_kind = "LEC"
-        else:
-            registered_slots = self.prob.tut_slots
-            expected_kind = "TUT"
-
-        if slot not in registered_slots or slot.kind != expected_kind:
-            return False
-
-        if component.al_required and slot.al_max_capacity <= 0:
-            return False
-
-        # Check every fixed statement. Two different required slots
-        # for one component mean neither slot can satisfy both.
-        for fixed_component, fixed_slot in self.prob.partial:
-            if fixed_component is component and fixed_slot is not slot:
+        # Check if all the components are within placements; just sanity check
+        for component in placements:
+            if component not in self.prob.components:
                 return False
 
-        if (component, slot) in self.prob.unwanted:
-            return False
+        # requireComplete means we require a complete timetable
+        if requireComplete:
+            for component in self.prob.components:
+                if component not in placements:
+                    return False
 
-        if component.is_evening and slot.start < 18 * 60:
-            return False
-
-        if component.is_lecture() and slot.day == "TU" and slot.start == 11 * 60:
-            return False
-
-        if component in self.prob.special_bookings:
-            if slot.day != "TU" or slot.start != 18 * 60:
+        # C7: check explicit incompatibilities in either input ordering
+        for firstComponent, secondComponent in self.prob.not_compatible:
+            # We use is to check if the object is the same, the standard equivalent sign does not work since it would check for the values being same (__eq__)
+            if firstComponent is secondComponent:
                 return False
+
+            # If it is not placed yet, then skip
+            if firstComponent not in placements:
+                continue
+
+            if secondComponent not in placements:
+                continue
+
+            # Assign the slots
+            firstSlot = placements[firstComponent]
+            secondSlot = placements[secondComponent]
+
+            # If they overlap, then no work
+            if firstSlot.overlaps(secondSlot):
+                return False
+
+        # C13: required assessment objects must exist even in a partial timetable
+        assessmentCourses = {
+            851: 351,
+            913: 413,
+        }
+        assessmentSources = {}
+
+        # I won't lie, I did not write the bottom code on my own. This is AI pseudocode, still haven't understood it
+        # It makes sure the special booking constraints work
+        for bookingNumber, sourceNumber in assessmentCourses.items():
+            sourceRequested = False
+
+            for lecture in self.prob.lectures:
+                if lecture.program != "CPSC":
+                    continue
+
+                if lecture.number == sourceNumber:
+                    sourceRequested = True
+                    break
+
+            if not sourceRequested:
+                continue
+
+            matchingBookings = []
+
+            for booking in self.prob.special_bookings:
+                if booking.program != "CPSC":
+                    continue
+
+                if booking.number != bookingNumber:
+                    continue
+
+                matchingBookings.append(booking)
+
+            if len(matchingBookings) != 1:
+                return False
+
+            booking = matchingBookings[0]
+
+            if booking not in self.prob.tutorials:
+                return False
+
+            if booking not in self.prob.components:
+                return False
+
+            assessmentSources[booking] = sourceNumber
+
+        for booking in self.prob.special_bookings:
+            if booking not in assessmentSources:
+                return False
+
+        # Keep track of count so that we can see when we've exceeded capacity
+        roomCounts = {}
+        alRoomCounts = {}
+
+        for component, slot in placements.items():
+            # Check what kind of component it is and then make sure to update the variables to it
+            if component.is_lecture():
+                registeredSlots = self.prob.lec_slots
+                expectedKind = "LEC"
+            else:
+                registeredSlots = self.prob.tut_slots
+                expectedKind = "TUT"
+
+            # Check to see if the slot we are using isn't for the corresponding type of component
+            if slot not in registeredSlots:
+                return False
+
+            if slot.kind != expectedKind:
+                return False
+
+            # C1/C2: total capacity includes active-learning components.
+            roomCounts[slot] = roomCounts.get(slot, 0) + 1
+
+            # Check if count has exceeded capacity
+            if roomCounts[slot] > slot.max_capacity:
+                return False
+
+            if component.al_required:
+                # C5: active-learning availability.
+                if slot.al_max_capacity <= 0:
+                    return False
+
+                # C3/C4: active-learning capacity.
+                alRoomCounts[slot] = alRoomCounts.get(slot, 0) + 1
+
+                if alRoomCounts[slot] > slot.al_max_capacity:
+                    return False
+
+            # C8: preserve every mandatory assignment.
+            for fixedComponent, fixedSlot in self.prob.partial:
+                if fixedComponent is not component: # Check if it is this current component, otherwise skip it until it is
+                    continue
+
+                if fixedSlot is not slot:   # If the fixed slot does not exist within the capable slots of this fixed component, then constraint failed
+                    return False
+
+            # C9: unwanted slots; just check to see if we assigned anything unwanted
+            if (component, slot) in self.prob.unwanted:
+                return False
+
+            # C10: evening sections and explicitly attached tutorials
+            if component.is_evening:
+                if slot.start < 18 * 60:
+                    return False
+
+            # C12: Tuesday/Thursday department meeting
+            if component.is_lecture():
+                if slot.day == "TU":
+                    if slot.start == 11 * 60:
+                        return False
+
+            # C13: validated TU tutorial slots represent Tuesday and Thursday
+            # This enforces the required time for special CPSC 851 and CPSC 913 assessments
+            # Must start at 18:00 and end in an hour
+            if component in assessmentSources:
+                if slot.kind != "TUT":
+                    return False
+
+                if slot.day != "TU":
+                    return False
+
+                # All of our time is stored in minutes for ease of comparison
+                # Check if the start time is 18:00, if not this constraint failed
+                if slot.start != 18 * 60:
+                    return False
+
+                if slot.end != 19 * 60:
+                    return False
+
+        # C6: check if tutorials conflict with their lectures
+        for tutorial in self.prob.tutorials:
+            if tutorial not in placements:
+                continue
+
+            tutorialSlot = placements[tutorial]
+
+            for lecture in self.prob.lectures:
+                if lecture not in placements:
+                    continue
+
+                if lecture.program != tutorial.program:
+                    continue
+
+                if lecture.number != tutorial.number:
+                    continue
+
+                if tutorial.lec_section is not None:
+                    if tutorial.lec_section != lecture.section:
+                        continue
+
+                lectureSlot = placements[lecture]
+
+                if tutorialSlot.overlaps(lectureSlot):
+                    return False
+
+        # C11: no scheduled 500 level courses should overlap
+        fiveHundredLectures = []
+
+        for lecture in self.prob.lectures:
+            if lecture.number < 500:
+                continue
+
+            if lecture.number >= 600:
+                continue
+
+            if lecture not in placements:
+                continue
+
+            fiveHundredLectures.append(lecture)
+
+        # A smarter man might be able to use sets here so that we do not have O(n^2) complexity, but I am not that man
+        # Just check to see if they overlap
+        for firstIndex in range(len(fiveHundredLectures)):
+            firstLecture = fiveHundredLectures[firstIndex]
+            firstSlot = placements[firstLecture]
+
+            for secondIndex in range(firstIndex + 1, len(fiveHundredLectures)):
+                secondLecture = fiveHundredLectures[secondIndex]
+                secondSlot = placements[secondLecture]
+
+                if firstSlot.overlaps(secondSlot):
+                    return False
+
+        # C13: assessments cannot overlap components of their source course
+        for booking, sourceNumber in assessmentSources.items():
+            if booking not in placements:
+                continue
+
+            bookingSlot = placements[booking]
+
+            for component in self.prob.components:
+                if component not in placements:
+                    continue
+
+                if component.program != "CPSC":
+                    continue
+
+                if component.number != sourceNumber:
+                    continue
+
+                componentSlot = placements[component]
+
+                if bookingSlot.overlaps(componentSlot):
+                    return False
 
         return True
 
+    def allowsPlacement(self, component, slot):
+        """Check the component alone, without changing any real assignment."""
+        candidate = Assignment()
+        candidate.placements[component] = slot
+        return self.checkConstraints(candidate)
+
     def candidateSlots(self, component):
         """Return individually allowed slots in their original order."""
+        if component not in self.prob.components:
+            return []
+
         if component.is_lecture():
             slots = self.prob.lec_slots
         else:
             slots = self.prob.tut_slots
 
-        return [
-            slot for slot in slots
-            if self.allowsPlacement(component, slot)
-        ]
+        allowedSlots = []
 
+        for slot in slots:
+            if not self.allowsPlacement(component, slot):
+                continue
+
+            allowedSlots.append(slot)
+
+        return allowedSlots
+
+    # This function now just uses the checkConstraints function to work
     def canAssign(self, component, slot, assignment):
-        # TODO: Replace the domain/graph dependency with the centralized helpers.
-        # 1. Reject a component already present in this consistent partial assignment.
-        # 2. Reject a placement unless allowsPlacement accepts it.
-        # 3. C1/C2: check total occupancy after adding the component.
-        # 4. C3/C4: also check AL occupancy if required; AL uses total capacity too.
-        # 5. For each placed component, reject overlapping slots when mustNotOverlap.
-        # 6. Otherwise accept; callers must maintain counts through Assignment.add/remove.
-        # If component in placements already
         if component in assignment.placements:
             return False
 
-        # If slot is not in domain
-        if not self.allowsPlacement(component, slot):
-            return False
-
-        # If slot has exceeded slot capacity
-        if assignment.counts.get(slot, 0) + 1 > slot.max_capacity:
-            return False
-
-        # If component needs active learning, check if it has capacity still
-        if component.al_required:
-            if assignment.al_counts.get(slot, 0) + 1 > slot.al_max_capacity:
-                return False
-
-        for otherComp in self.prob.conflicts[component]:
-            if otherComp in assignment.placements:
-                otherSlot = assignment.placements[otherComp]
-
-                if slot.overlaps(otherSlot):
-                    return False
-
-        return True
+        candidate = Assignment()
+        candidate.placements = assignment.placements.copy()
+        candidate.placements[component] = slot
+        return self.checkConstraints(candidate)
 
     def legalSlots(self, component, assignment):
-        # TODO: Iterate checker.candidateSlots(component), not prob.domain(component).
-        # Keep only slots accepted by canAssign against the current partial assignment.
-        # Start with an empty list.
-        final_slots = []
+        legalSlots = []
 
-        # Visit each slot in the component's domain.
         for slot in self.candidateSlots(component):
-            # Check if we can assign the component in a slot.
-            if self.canAssign(component, slot, assignment):
-                # If yes, add that slot.
-                final_slots.append(slot)
+            if not self.canAssign(component, slot, assignment):
+                continue
 
-        # Return the collected slots after the loop finishes.
-        return final_slots
+            legalSlots.append(slot)
 
+        return legalSlots
 
     def isConsistent(self, assignment):
-        # TODO: Keep rebuilding from placements through the same canAssign checks.
-        # Recompute counts in temp; do not trust the supplied assignment's cached counts.
-        temp = Assignment()
-
-        for component, slot in assignment.placements.items():
-            if component not in self.prob.components:
-                return False
-
-            if not self.canAssign(component, slot, temp):
-                return False
-
-            temp.add(component, slot)
-
-        return True
+        return self.checkConstraints(assignment)
 
     def isValid(self, assignment):
-        # TODO: Require every expected component, including generated assessments, once.
-        # Then use isConsistent; do not maintain a separate copy of the hard rules.
-        '''
-        First check: is the timetable complete?
-        assignments.placements is a dictionary mapping components to slots. Iterating over a dictionary gives its keys, so this produces the set of assigned components.
-        self.prob.components contains every component that needs scheduling.
-
-        Second check: are the placements consistent?
-        This checks whether the placements violate any hard mistakes.
-        '''
-        return set(assignment.placements) == set(self.prob.components) and self.isConsistent(assignment)
+        return self.checkConstraints(assignment, requireComplete=True)

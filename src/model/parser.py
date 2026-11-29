@@ -33,6 +33,8 @@ Lecture Identifier, Slot day, Slot time
 Tutorial Identifier, Slot day, Slot time
 
 """
+import sys
+
 from model.components import Lecture, Tutorial
 from model.slot import Slot
 
@@ -44,11 +46,99 @@ def cleanName(name: str) -> str:
 
 def toMinutes(time: str) -> int:
     # "9:30" -> 570
-    hours, minutes = time.split(":")
-    return int(hours) * 60 + int(minutes)
+    parts = time.split(":")
+
+    # Nonstop validation cause you never know what the inputs gonna look like :(
+    if len(parts) != 2:
+        raise ValueError(f"Invalid time: '{time}'")
+
+    hourText = parts[0].strip()
+    minuteText = parts[1].strip()
+
+    if not hourText.isdecimal():
+        raise ValueError(f"Invalid hour: '{time}'")
+
+    if not minuteText.isdecimal():
+        raise ValueError(f"Invalid minute: '{time}'")
+
+    hours = int(hourText)
+    minutes = int(minuteText)
+
+    if hours > 23:
+        raise ValueError(f"Invalid hour: '{time}'")
+
+    if minutes > 59:
+        raise ValueError(f"Invalid minute: '{time}'")
+
+    return hours * 60 + minutes
 
 
-def readInput(file_path: str) -> dict:
+def parseBoolean(value: str) -> bool:
+    # Makes sure that mistypes like 'tru' or 'fal' don't just up and break the program. Lowk idk if we need this as a function but might as well
+    normalizedValue = value.strip().lower()
+
+    if normalizedValue == "true":
+        return True
+
+    if normalizedValue == "false":
+        return False
+
+    raise ValueError(f"Expected true or false, got '{value}'")
+
+
+def parseSlot(kind: str, fields):
+    # Makes a slot, but before it checks if there is anything wrong with the input
+    day = fields[0]
+    startTime = fields[1]
+    startMinutes = toMinutes(startTime)
+
+    maxCapacity = int(fields[2])
+    minDesired = int(fields[3])
+    alMaxCapacity = int(fields[4])
+
+    # These are the permitted start times in the problem desc
+    permittedStarts = {
+        ("LEC", "MO"): range(480, 1260, 60),
+        ("LEC", "TU"): range(480, 1200, 90),
+        ("TUT", "MO"): range(480, 1260, 60),
+        ("TUT", "TU"): range(480, 1260, 60),
+        ("TUT", "FR"): range(480, 1200, 120),
+    }
+
+    slotPattern = permittedStarts.get((kind, day))
+
+    if slotPattern is None:
+        raise ValueError(f"Invalid slot day: {kind}, {day}")
+
+    if startMinutes not in slotPattern:
+        raise ValueError(f"Invalid slot start: {kind}, {day}, {startTime}")
+
+    if maxCapacity < 0:
+        raise ValueError("Maximum capacity cannot be negative")
+
+    if minDesired < 0:
+        raise ValueError("Desired minimum cannot be negative")
+
+    if alMaxCapacity < 0:
+        raise ValueError("Active-learning capacity cannot be negative")
+
+    if alMaxCapacity > maxCapacity:
+        raise ValueError("Active-learning capacity exceeds total capacity")
+
+    # Minimum occupancy is a soft target and may exceed maximum capacity.
+    # TU 11:00 is a recognised lecture slot; placement there is forbidden
+    # separately by the constraint checker.
+    return Slot(
+        kind,
+        day,
+        startTime,
+        maxCapacity,
+        minDesired,
+        alMaxCapacity,
+    )
+
+
+def readInput(filePath: str) -> dict:
 
     data = {
         "name": "",
@@ -63,18 +153,29 @@ def readInput(file_path: str) -> dict:
         "partial assignments": [], # list of (comp, slot)
     }
 
+    fieldCounts = {
+        "lecture slots": 5,
+        "tutorial slots": 5,
+        "lectures": 2,
+        "tutorials": 2,
+        "not compatible": 2,
+        "unwanted": 3,
+        "preferences": 4,
+        "pair": 2,
+        "partial assignments": 3,
+    }
+
     # Lookups used to turn names in later sections into objects
-    # TODO: Preserve every parsed definition for checker.validateProblem to inspect.
-    # Duplicate-ID rejection belongs there, before any search can use these lookups.
+    # Reject duplicate IDs before any search can use these lookups.
     components = {}   # "CPSC 231 LEC 01" -> Lecture/Tutorial
     lecSlots = {}     # ("MO", 480) -> Slot
     tutSlots = {}     # ("MO", 480) -> Slot
 
     currentSection = None
 
-    with open(file_path, "r", encoding="utf-8") as file:
-        for lineNumber, line in enumerate(file, start=1):
-            line = line.strip()
+    with open(filePath, "r", encoding="utf-8") as file:
+        for lineNumber, rawLine in enumerate(file, start=1):
+            line = rawLine.strip()
 
             # Ignore empty lines without ending the loop.
             if not line:
@@ -93,82 +194,124 @@ def readInput(file_path: str) -> dict:
             if currentSection is None:
                 raise ValueError(f"Line {lineNumber}: data appears before a section")
 
-            fields = [field.strip() for field in line.split(",")]   # Take all the individual words out of the current line
+            # Take all the individual fields out of the current line.
+            fields = []
+
+            for rawField in line.split(","):
+                fields.append(rawField.strip())
+
+            if currentSection != "name":
+                expectedCount = fieldCounts[currentSection]
+
+                if len(fields) != expectedCount:
+                    raise ValueError(
+                        f"Line {lineNumber}: expected {expectedCount} fields "
+                        f"under '{currentSection}'"
+                    )
+
+                for field in fields:
+                    if not field:
+                        raise ValueError(f"Line {lineNumber}: empty field")
 
             if currentSection == "name":
                 data["name"] = line
 
-            elif currentSection == "lecture slots" or currentSection == "tutorial slots":
+            elif currentSection in ("lecture slots", "tutorial slots"):
                 try:
                     if currentSection == "lecture slots":
                         kind = "LEC"
+                        slotLookup = lecSlots
                     else:
                         kind = "TUT"
+                        slotLookup = tutSlots
 
-                    day = fields[0]
-                    time = fields[1]
-                    # TODO: Retain definitions and source lines for checker validation.
-                    # checker.validateProblem rejects duplicate (kind, day, start) slots.
+                    # Validate definitions before adding them to slot lookups.
+                    # Reject duplicate (kind, day, start) slots before overwriting references.
                     # Do not merge capacities; reuse lookup objects for references.
-                    slot = Slot(kind, day, time, int(fields[2]), int(fields[3]), int(fields[4]))
+                    slot = parseSlot(kind, fields)
+                    slotKey = (slot.day, slot.start)
+
+                    if slotKey in slotLookup:
+                        raise ValueError(
+                            f"Duplicate slot: {kind}, {slot.day}, {slot.start_time}"
+                        )
 
                     data[currentSection].append(slot)
-                    if kind == "LEC":
-                        lecSlots[(day, toMinutes(time))] = slot
-                    else:
-                        tutSlots[(day, toMinutes(time))] = slot
-                except (ValueError, IndexError):
-                    raise ValueError(f"Line {lineNumber}: error in slot format")
+                    slotLookup[slotKey] = slot
+                except (ValueError, IndexError) as error:
+                    raise ValueError(f"Line {lineNumber}: {error}") from error
 
             elif currentSection == "lectures":
                 try:
-                    id = cleanName(fields[0])
-                    tokens = id.split()
+                    componentId = cleanName(fields[0])
+
+                    if componentId in components:
+                        raise ValueError(
+                            f"Duplicate component identifier: '{componentId}'"
+                        )
+
+                    tokens = componentId.split()
                     program = tokens[0]
                     number = int(tokens[1])
-                    al_required = fields[1].lower() == "true"
+                    alRequired = parseBoolean(fields[1])
                     section = tokens[3]
 
-                    lecture = Lecture(id, program, number, al_required, section)
+                    lecture = Lecture(componentId, program, number, alRequired, section)
                     data["lectures"].append(lecture)
-                    components[id] = lecture
-                except (ValueError, IndexError):
-                    raise ValueError(f"Line {lineNumber}: error in lecture format")
+                    components[componentId] = lecture
+                except (ValueError, IndexError) as error:
+                    raise ValueError(f"Line {lineNumber}: {error}") from error
 
             elif currentSection == "tutorials":
                 try:
-                    id = cleanName(fields[0])
-                    tokens = id.split()
+                    componentId = cleanName(fields[0])
+
+                    if componentId in components:
+                        raise ValueError(
+                            f"Duplicate component identifier: '{componentId}'"
+                        )
+
+                    tokens = componentId.split()
                     program = tokens[0]
                     number = int(tokens[1])
-                    al_required = fields[1].lower() == "true"
+                    alRequired = parseBoolean(fields[1])
 
                     if tokens[2] == "LEC":
                         # CPSC 231 LEC 01 TUT 02
-                        lec_section = tokens[3]
-                        tut_number = tokens[5]
+                        lecSection = tokens[3]
+                        tutNumber = tokens[5]
                     else:
                         # SENG 300 TUT 01
-                        lec_section = None
-                        tut_number = tokens[3]
+                        lecSection = None
+                        tutNumber = tokens[3]
 
-                    tutorial = Tutorial(id, program, number, al_required, lec_section, tut_number)
+                    tutorial = Tutorial(
+                        componentId,
+                        program,
+                        number,
+                        alRequired,
+                        lecSection,
+                        tutNumber,
+                    )
                     data["tutorials"].append(tutorial)
-                    components[id] = tutorial
-                except (ValueError, IndexError):
-                    raise ValueError(f"Line {lineNumber}: error in tutorial format")
+                    components[componentId] = tutorial
+                except (ValueError, IndexError) as error:
+                    raise ValueError(f"Line {lineNumber}: {error}") from error
 
             else:
                 # Keep the raw fields for now; turned into objects after the whole file is read
                 data[currentSection].append(fields)
 
-    # ---- Turn the raw name/slot strings into objects ----
+    # Turn the raw name/slot strings into objects
 
     def findComponent(name: str):
-        name = cleanName(name)
-        if name not in components:
-            raise ValueError(f"Unknown lecture/tutorial: '{name}'")
-        return components[name]
+        componentId = cleanName(name)
+        component = components.get(componentId)
+
+        if component is None:
+            raise ValueError(f"Unknown lecture/tutorial: '{componentId}'")
+
+        return component
 
     def findSlot(component, day: str, time: str):
         # The same "MO, 8:00" can be a lecture slot or a tutorial slot,
@@ -178,51 +321,69 @@ def readInput(file_path: str) -> dict:
         else:
             slots = tutSlots
 
-        key = (day, toMinutes(time))
-        if key not in slots:
+        slotKey = (day, toMinutes(time))
+        slot = slots.get(slotKey)
+
+        if slot is None:
             raise ValueError(f"Unknown slot '{day}, {time}' for {component}")
-        return slots[key]
+
+        return slot
 
     notCompatible = []
     for fields in data["not compatible"]:
-        a = findComponent(fields[0])
-        b = findComponent(fields[1])
-        notCompatible.append((a, b))
+        firstComponent = findComponent(fields[0])
+        secondComponent = findComponent(fields[1])
+        notCompatible.append((firstComponent, secondComponent))
     data["not compatible"] = notCompatible
 
     unwanted = []
     for fields in data["unwanted"]:
-        comp = findComponent(fields[0])
-        slot = findSlot(comp, fields[1], fields[2])
-        unwanted.append((comp, slot))
+        component = findComponent(fields[0])
+        slot = findSlot(component, fields[1], fields[2])
+        unwanted.append((component, slot))
     data["unwanted"] = unwanted
 
     preferences = []
-    # TODO: Handle unusable preferences locally (D2L Input, pp. 3-4, sample p. 6).
-    # 1. Resolve the component and its preferred slot.
-    # 2. For an unknown reference, warn on stderr and skip only that preference.
-    # 3. Validate a nonnegative integer preference value, then retain the entry.
-    # Do not weaken reference checks for mandatory restrictions or assignments.
+    # Handle unusable preferences locally
+    # 1. Validate a nonnegative integer preference value
+    # 2. Resolve the component and its preferred slot
+    # 3. For an unknown reference, warn on stderr and skip only that preference
+    # Do not weaken reference checks for mandatory restrictions or assignments
     for fields in data["preferences"]:
         # Order here is: day, time, component, value
-        comp = findComponent(fields[2])
-        slot = findSlot(comp, fields[0], fields[1])
         value = int(fields[3])
-        preferences.append((comp, slot, value))
+
+        if value < 0:
+            raise ValueError(
+                f"Negative preference value for '{fields[2]}': {value}"
+            )
+
+        # Unknown optional component references are also skipped with a warning
+        try:
+            component = findComponent(fields[2])
+            slot = findSlot(component, fields[0], fields[1])
+        except ValueError as error:
+            print(
+                f"Warning: ignored preference {fields}: {error}",
+                file=sys.stderr,
+            )
+            continue
+
+        preferences.append((component, slot, value))
     data["preferences"] = preferences
 
     pairs = []
     for fields in data["pair"]:
-        a = findComponent(fields[0])
-        b = findComponent(fields[1])
-        pairs.append((a, b))
+        firstComponent = findComponent(fields[0])
+        secondComponent = findComponent(fields[1])
+        pairs.append((firstComponent, secondComponent))
     data["pair"] = pairs
 
-    partial = []
+    partialAssignments = []
     for fields in data["partial assignments"]:
-        comp = findComponent(fields[0])
-        slot = findSlot(comp, fields[1], fields[2])
-        partial.append((comp, slot))
-    data["partial assignments"] = partial
+        component = findComponent(fields[0])
+        slot = findSlot(component, fields[1], fields[2])
+        partialAssignments.append((component, slot))
+    data["partial assignments"] = partialAssignments
 
     return data
