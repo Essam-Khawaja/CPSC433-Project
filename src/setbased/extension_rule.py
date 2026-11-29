@@ -24,7 +24,7 @@ class ExtensionRule:
 
             candidate.add(component, slot)
 
-        return candidate
+        return candidate if checker.isValid(candidate) else None
 
     def replacements(self, current):
         raise NotImplementedError('Move and Swap need to have their own replacement methods defined please :)')
