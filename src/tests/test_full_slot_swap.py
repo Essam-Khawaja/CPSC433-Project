@@ -6,7 +6,7 @@ from model.components import Lecture
 from model.problem_instance import ProblemInst
 from model.slot import Slot
 from setbased.extension_rule import Move, Swap
-
+from setbased.neighbourhood import NeighbourhoodGenerator
 
 class FullSlotSwapTest(unittest.TestCase):
     def test_swap_succeeds_when_both_moves_fail(self):
@@ -40,7 +40,13 @@ class FullSlotSwapTest(unittest.TestCase):
         self.assertIsNone(Move(a, ten).apply(current, problem, checker))
         self.assertIsNone(Move(b, nine).apply(current, problem, checker))
 
-        swapped = Swap(a, b).apply(current, problem, checker)
+        generator = NeighbourhoodGenerator(problem, checker)
+        swaps = [
+            rule for rule in generator.candidateRules(current)
+            if isinstance(rule, Swap)
+        ]
+        self.assertEqual(len(swaps), 1)
+        swapped = swaps[0].apply(current, problem, checker)
 
         if swapped is None:
             self.fail("A simultaneous swap between these full slots should work")

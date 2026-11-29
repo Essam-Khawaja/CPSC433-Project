@@ -35,11 +35,11 @@ class NeighbourhoodGenerator:
                 if slot_a is slot_b:
                     continue
 
-                # Each component must be allowed to use the other's slot.
-                if slot_b not in self.problem.domain(a):
-                    continue
+                # # Each component must be allowed to use the other's slot.
+                # if slot_b not in self.problem.domain(a):
+                #     continue
 
-                if slot_a not in self.problem.domain(b):
-                    continue
+                # if slot_a not in self.problem.domain(b):
+                #     continue
 
                 yield Swap(a, b)
