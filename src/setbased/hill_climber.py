@@ -14,8 +14,7 @@ class SetBasedHillClimb:
         self.checker = checker  # The constraint checker
         self.evaluator = evaluator  # The evaluator
         self.budget = budget    # The budget of the problem; how much we want to spend to solve it
-        # TODO: Pass the shared checker when updating NeighbourhoodGenerator's constructor.
-        self.neighbourhood = NeighbourhoodGenerator(problem)
+        self.neighbourhood = NeighbourhoodGenerator(problem, checker)
 
 
     def search(self, initialAssignment: Assignment) -> SetResult:

@@ -3,25 +3,22 @@ from core.assignment import Assignment
 from .extension_rule import Move, Swap
 
 class NeighbourhoodGenerator:
-    def __init__(self, problem) -> None:
+    def __init__(self, problem, checker) -> None:
         self.problem = problem
+        self.checker = checker
 
     # Yield one candidate rule at a time for a complete, valid assignment.
     # Yielding allows us to iterate without having to store anything, since we do not exactly know how many slots there might be
     def candidateRules(self, current: Assignment):
-        # TODO: Supply the shared checker to this generator.
-        # 1. Generate moves from checker.candidateSlots, not problem.domain.
-        # 2. Generate swaps without the old domain-membership checks below.
-        # 3. Let ExtensionRule.apply validate each resulting timetable through the checker.
-        # Do not prefilter swaps using legalSlots on the original timetable:
-        # removing both old placements can make an otherwise blocked swap legal.
+        # TODO: Remove the legacy domain checks for swaps once
+        # ExtensionRule.apply validates the resulting timetable.
         components = self.problem.components
 
         # 1. Moves: try changing one component's slot.
         for component in components:
             old_slot = current.placements[component]
 
-            for destination in self.problem.domain(component):
+            for destination in self.checker.candidateSlots(component):
                 if destination is old_slot:
                     continue
                 yield Move(component, destination)

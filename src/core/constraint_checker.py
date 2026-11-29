@@ -34,6 +34,57 @@ class ConstraintChecker:
     def __init__(self, prob):
         self.prob = prob
 
+    def allowsPlacement(self, component, slot):
+        """Check rules that depend only on this component and slot."""
+        if component not in self.prob.components:
+            return False
+
+        if component.is_lecture():
+            registered_slots = self.prob.lec_slots
+            expected_kind = "LEC"
+        else:
+            registered_slots = self.prob.tut_slots
+            expected_kind = "TUT"
+
+        if slot not in registered_slots or slot.kind != expected_kind:
+            return False
+
+        if component.al_required and slot.al_max_capacity <= 0:
+            return False
+
+        # Check every fixed statement. Two different required slots
+        # for one component mean neither slot can satisfy both.
+        for fixed_component, fixed_slot in self.prob.partial:
+            if fixed_component is component and fixed_slot is not slot:
+                return False
+
+        if (component, slot) in self.prob.unwanted:
+            return False
+
+        if component.is_evening and slot.start < 18 * 60:
+            return False
+
+        if component.is_lecture() and slot.day == "TU" and slot.start == 11 * 60:
+            return False
+
+        if component in self.prob.special_bookings:
+            if slot.day != "TU" or slot.start != 18 * 60:
+                return False
+
+        return True
+
+    def candidateSlots(self, component):
+        """Return individually allowed slots in their original order."""
+        if component.is_lecture():
+            slots = self.prob.lec_slots
+        else:
+            slots = self.prob.tut_slots
+
+        return [
+            slot for slot in slots
+            if self.allowsPlacement(component, slot)
+        ]
+
     def canAssign(self, component, slot, assignment):
         # TODO: Replace the domain/graph dependency with the centralized helpers.
         # 1. Reject a component already present in this consistent partial assignment.
@@ -47,7 +98,7 @@ class ConstraintChecker:
             return False
 
         # If slot is not in domain
-        if slot not in self.prob.domain(component):
+        if not self.allowsPlacement(component, slot):
             return False
 
         # If slot has exceeded slot capacity
@@ -75,7 +126,7 @@ class ConstraintChecker:
         final_slots = []
 
         # Visit each slot in the component's domain.
-        for slot in self.prob.domain(component):
+        for slot in self.candidateSlots(component):
             # Check if we can assign the component in a slot.
             if self.canAssign(component, slot, assignment):
                 # If yes, add that slot.
