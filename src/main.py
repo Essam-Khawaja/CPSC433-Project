@@ -18,12 +18,14 @@ from setbased.hill_climber import SetBasedHillClimb
 
 # Helper class; returns the number if it is positive otherwise gives out an error.
 def checkInteger(name, value) -> int:
+    # Try casting the input value from the terminal to an integer.
     try:
-        # Cast the 
         number = int(value)
+    # If it fails, we catch the ValueError and raise a new one with a more descriptive message.
     except ValueError as error:
         raise ValueError(f"{name} must be an integer, got '{value}'") from error
 
+    # Weights and 
     if number < 0:
         raise ValueError(f"{name} must be nonnegative")
 
@@ -83,6 +85,21 @@ def printTimetable(assignment, score) -> None:
         slot = assignment.placements[component]
         print(f"{component.id} : {slot.day}, {slot.start_time}")
 
+"""
+python3: start the Python interpreter.
+src/main.py: run this script.
+inputPath: file to read classes, slots, and rules from.
+-- WEIGHTS --
+wMinFilled: multiply the penalty for underfilled slots by this weight.
+wPref: multiply the penalty for missed time preferences by this weight.
+wPair: multiply the penalty for missed pairings by this weight.
+wSecDiff: multiply the penalty for sections of the same course sharing a slot by this weight.
+-- PENALTIES --
+penLectureMin: add this many points for each lecture short of a lecture slot's desired minimum.
+penTutoialMin: add this many points for each tutorial short of a tutorial slot's desired minimum.
+penNotPaired: add this many points for each requested pair that ends up in different slots.
+penSection: add this many points for each pair of lecture sections in the same course placed in the same slot.
+"""
 def main():
     try:
         # First argument in CLI is the python file itself
@@ -138,7 +155,8 @@ def main():
         print("No feasible timetable exists.", file=sys.stderr)
         return 1
 
-    # TODO: Update Hill Climber with random spawns and then check from there to find the lowest
+    # TODO: Update Hill Climber with random spawns and then check from there to find the lowest.
+    # Section 5 of our proposal specifies deterministic improvement from the or-tree's assigned timetable, so we don't need to randomize the starting point for now.
     hillClimber: SetBasedHillClimb = SetBasedHillClimb(problem, checker, evaluator, budget)
     finalResult: SetResult = hillClimber.search(orResult.assignment)
 

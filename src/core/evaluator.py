@@ -165,6 +165,9 @@ class Evaluator:
         return score
 
     def deltaMove(self, assignment, move, checker):
+        # TODO: Align both eval calls below with the signature used by the hill
+        # climber. Test a legal move against its two full scores and an illegal
+        # move against None.
         # Correct baseline first; optimize affected terms only if needed later.
         candidate = move.apply(assignment, self.problem, checker)
         if candidate is None:
