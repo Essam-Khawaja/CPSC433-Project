@@ -1,5 +1,3 @@
-"""Write the final timetable and evaluation results."""
-
 # As output from your system, I expect an assignment presented in the following form
 # and the Eval-value that your system assigns to the assignment. There are several
 # ways how we could output an assignment, but I prefer it ordered by lectures. This
@@ -19,8 +17,6 @@
 # DATA 201 LEC 01 LAB 01 : FR, 10:00
 
 """Write the final timetable and evaluation results."""
-
-
 class OutputWriter:
     def __init__(self, problem):
         self.problem = problem
@@ -33,15 +29,30 @@ class OutputWriter:
     def format(self, assignment, score) -> str:
         lines = [f"Eval-value: {score}"]
 
-        #lectures alphabetically, each followed by all of its tutorials alphabetically
-        #a tutorial shared by every section (e.g. SENG 300 TUT 01) is printed under each section.
+        #group the lecture sections by course (e.g. all CPSC 231 sections together), alphabetically
+        courses = {}
         for lecture in sorted(self.problem.lectures, key=lambda c: c.id):
-            lines.append(self.line(lecture, assignment))
+            courses.setdefault((lecture.program, lecture.number), []).append(lecture)
 
-            for tutorial in sorted(lecture.tutorials, key=lambda c: c.id):
+        for sections in courses.values():
+            shared = set()
+
+            #each section, followed by its own tutorials alphabetically
+            for lecture in sections:
+                lines.append(self.line(lecture, assignment))
+
+                for tutorial in sorted(lecture.tutorials, key=lambda c: c.id):
+                    if tutorial.lec_section is None:
+                        #shared by every section (e.g. SENG 300 TUT 01): save it for after the last section
+                        shared.add(tutorial)
+                    else:
+                        lines.append(self.line(tutorial, assignment))
+
+            #shared tutorials once, after the course's last section
+            for tutorial in sorted(shared, key=lambda c: c.id):
                 lines.append(self.line(tutorial, assignment))
 
-        # tutorials with no lecture (the CPSC 851/913 bookings) have nowhere else to go
+        #tutorials with no lecture (the CPSC 851/913 bookings) go at the end
         for tutorial in sorted(self.problem.tutorials, key=lambda c: c.id):
             if not tutorial.lectures:
                 lines.append(self.line(tutorial, assignment))

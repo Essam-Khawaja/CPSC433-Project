@@ -15,6 +15,7 @@ from model.parser import readInput
 from model.problem_instance import ProblemInst
 from ortree.or_tree_search import ORTreeSearch
 from setbased.hill_climber import SetBasedHillClimb
+from output.output_writer import OutputWriter
 
 # Just a nice helper class; returns the number if it is positive otherwise gives out an error
 def checkInteger(name, value) -> int:
@@ -146,7 +147,12 @@ def main():
             file=sys.stderr,
         )
 
+
     printTimetable(finalResult.assignment, finalResult.score)
+
+    writer = OutputWriter(problem)
+    print(writer.format(finalResult.assignment, finalResult.score))
+
     return 0
 
 if __name__ == "__main__":
