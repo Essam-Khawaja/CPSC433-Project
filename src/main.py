@@ -19,6 +19,7 @@ from setbased.hill_climber import SetBasedHillClimb
 # Helper class; returns the number if it is positive otherwise gives out an error.
 def checkInteger(name, value) -> int:
     try:
+        # Cast the 
         number = int(value)
     except ValueError as error:
         raise ValueError(f"{name} must be an integer, got '{value}'") from error
@@ -48,8 +49,9 @@ def checkArgs(arguments) -> dict:
     # CLI inputs should be a 1D list; this makes it easier to access.
     args = {"inputPath": arguments[0]}
 
-    # The zip function allows us to create a 2D array fast and then iterate over it.
-    # Essentially, this would create [[numericNames[0], arguments[0]], ...], and we can iterate over that.
+    # The zip function allows us to link the first item from each sequence together, then the second item from each sequence, and so on.
+    # It allows us to create a 2D array fast and then iterate over it.
+    # Essentially, this would create [(numericNames[0], arguments[0]), (numericNames[1], arguments[1]), ...], and we can iterate over that.
     for name, value in zip(numericNames, arguments[1:]):
         args[name] = checkInteger(name, value)
 
