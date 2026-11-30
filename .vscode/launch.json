@@ -1,0 +1,36 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug CLI test",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "unittest",
+            "cwd": "${workspaceFolder}/src",
+            "args": ["discover", "-s", "tests", "-p", "test_cli.py", "-v"],
+            "subProcess": false,
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Debug timetable sample",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/main.py",
+            "cwd": "${workspaceFolder}",
+            "args": ["src/inputs/input.txt", "1", "0", "1", "0", "10", "10", "10", "10"],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Python Debugger: Current File",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "cwd": "${workspaceFolder}",
+            "args": ["src/inputs/input.txt", "1", "0", "1", "0", "10", "10", "10", "10"],
+            "console": "integratedTerminal"
+        }
+    ]
+}
