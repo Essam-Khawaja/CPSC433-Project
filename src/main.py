@@ -170,7 +170,7 @@ def main():
         )
 
 
-    printTimetable(finalResult.assignment, finalResult.score)
+    #printTimetable(finalResult.assignment, finalResult.score)
 
     writer = OutputWriter(problem)
     print(writer.format(finalResult.assignment, finalResult.score))
