@@ -88,7 +88,7 @@ def parseBoolean(value: str) -> bool:
 
 def parseSlot(kind: str, fields):
     # Makes a slot, but before it checks if there is anything wrong with the input
-    day = fields[0]
+    day = fields[0].upper()
     startTime = fields[1]
     startMinutes = toMinutes(startTime)
 
@@ -322,7 +322,7 @@ def readInput(filePath: str) -> dict:
         else:
             slots = tutSlots
 
-        slotKey = (day, toMinutes(time))
+        slotKey = (day.upper(), toMinutes(time))
         slot = slots.get(slotKey)
 
         if slot is None:
