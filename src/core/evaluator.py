@@ -25,6 +25,25 @@ class Evaluator:
         self.pen_notpaired = pen_notpaired
         self.pen_section = pen_section
 
+        # Sort the lecture sections into piles by course once (see buildSectionGroups)
+        self.sectionGroups = self.buildSectionGroups()
+
+    def buildSectionGroups(self):
+        # Sort the lectures into piles by course, e.g. all the CPSC 231 sections together
+        # Only sections of the same course can ever get the section penalty, so evalSecdiff
+        # only has to look inside each pile. The lectures never change during the search,
+        # so doing this once here is enough
+        groups = {}
+
+        for lecture in self.problem.lectures:
+            course = (lecture.program, lecture.number)
+
+            if course not in groups:
+                groups[course] = []
+
+            groups[course].append(lecture)
+
+        return list(groups.values())
 
     def eval(self, assignment, problem):
         placed = len(assignment.placements)
@@ -78,13 +97,14 @@ class Evaluator:
     def evalSecdiff(self, assignment):
         score = 0
         # Count unordered pairs of lecture sections of the same course once.
-        for i in range(0, len(self.problem.lectures)):
-            for j in range(i + 1, len(self.problem.lectures)):
-                a = self.problem.lectures[i]
-                b = self.problem.lectures[j]
+        # Only compares inside each course's pile, way faster than checking every pair of lectures
+        for sections in self.sectionGroups:
+            for i in range(len(sections)):
+                for j in range(i + 1, len(sections)):
+                    firstSection = sections[i]
+                    secondSection = sections[j]
 
-                if a.program == b.program and a.number == b.number:
-                    if assignment.placements[a] is assignment.placements[b]:
+                    if assignment.placements[firstSection] is assignment.placements[secondSection]:
                         score = score + self.pen_section
 
         return score

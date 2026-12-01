@@ -14,6 +14,129 @@ class ConstraintChecker:
         for component in self.prob.components:
             self.knownComponents[component] = True
 
+        # Work out what matters for each class once, so checkChange doesn't have to
+        # read through every list again millions of times (see buildLookups)
+        self.buildLookups()
+
+    def buildLookups(self):
+        """Look stuff up once at the start, since the input never changes during the search."""
+
+        # Which kind each registered slot is ("LEC" or "TUT")
+        self.slotKinds = {}
+
+        for slot in self.prob.lec_slots:
+            self.slotKinds[slot] = "LEC"
+
+        for slot in self.prob.tut_slots:
+            self.slotKinds[slot] = "TUT"
+
+        # C8: class -> slots it's fixed to (more than one different slot means impossible)
+        self.fixedSlots = {}
+
+        for component, slot in self.prob.partial:
+            if component not in self.fixedSlots:
+                self.fixedSlots[component] = []
+
+            self.fixedSlots[component].append(slot)
+
+        # C9: class -> slots it doesn't want
+        self.unwantedSlots = {}
+
+        for component, slot in self.prob.unwanted:
+            if component not in self.unwantedSlots:
+                self.unwantedSlots[component] = []
+
+            self.unwantedSlots[component].append(slot)
+
+        # Class -> every other class it must never overlap (C6, C7, C11, C13 all go in here)
+        self.clashes = {}
+
+        for component in self.prob.components:
+            self.clashes[component] = []
+
+        # C7: incompatible lines. A class listed against itself can never work, and the old
+        # loop said no to every placement in that case, so remember it with a flag
+        self.hasSelfIncompatibility = False
+
+        for firstComponent, secondComponent in self.prob.not_compatible:
+            if firstComponent is secondComponent:
+                self.hasSelfIncompatibility = True
+                continue
+
+            self.addClash(firstComponent, secondComponent)
+
+        # C6: each tutorial against its lecture(s). Sort lectures by course first so we
+        # don't compare every tutorial with every lecture
+        lecturesByCourse = {}
+
+        for lecture in self.prob.lectures:
+            course = (lecture.program, lecture.number)
+
+            if course not in lecturesByCourse:
+                lecturesByCourse[course] = []
+
+            lecturesByCourse[course].append(lecture)
+
+        for tutorial in self.prob.tutorials:
+            course = (tutorial.program, tutorial.number)
+
+            for lecture in lecturesByCourse.get(course, []):
+                # A tutorial that names a section only clashes with that section,
+                # a shared one (no LEC) clashes with every section
+                if tutorial.lec_section is not None:
+                    if tutorial.lec_section != lecture.section:
+                        continue
+
+                self.addClash(tutorial, lecture)
+
+        # C11: every pair of 500-level lectures
+        fiveHundredLectures = []
+
+        for lecture in self.prob.lectures:
+            if lecture.number < 500:
+                continue
+
+            if lecture.number >= 600:
+                continue
+
+            fiveHundredLectures.append(lecture)
+
+        for i in range(len(fiveHundredLectures)):
+            for j in range(i + 1, len(fiveHundredLectures)):
+                self.addClash(fiveHundredLectures[i], fiveHundredLectures[j])
+
+        # C13: each assessment booking against everything from its source course
+        assessmentCourses = {
+            851: 351,
+            913: 413,
+        }
+
+        for booking in self.prob.special_bookings:
+            sourceNumber = assessmentCourses.get(booking.number)
+
+            if sourceNumber is None:
+                continue
+
+            for component in self.prob.components:
+                if component.program != "CPSC":
+                    continue
+
+                if component.number != sourceNumber:
+                    continue
+
+                self.addClash(booking, component)
+
+    def addClash(self, firstComponent, secondComponent):
+        # Clashes go both ways, so add each class to the other one's list
+        if firstComponent not in self.clashes:
+            self.clashes[firstComponent] = []
+
+        if secondComponent not in self.clashes:
+            self.clashes[secondComponent] = []
+
+        self.clashes[firstComponent].append(secondComponent)
+        self.clashes[secondComponent].append(firstComponent)
+
     def validateProblem(self):
         """Raise ValueError if the problem definition is malformed."""
 
@@ -358,8 +481,13 @@ class ConstraintChecker:
         """Smaller checkConstraints: check only the rules involving one new placement.
 
         Assumes everything already in the assignment was valid before this placement.
+        Same rules as before, just using the lookups made in buildLookups.
         """
         placements = assignment.placements
+
+        # C7: a class incompatible with itself means nothing can ever be placed
+        if self.hasSelfIncompatibility:
+            return False
 
         if component not in self.knownComponents:
             return False
@@ -369,13 +497,11 @@ class ConstraintChecker:
 
         # Correct slot type, and the slot must come from the input
         if component.is_lecture():
-            registeredSlots = self.prob.lec_slots
             expectedKind = "LEC"
         else:
-            registeredSlots = self.prob.tut_slots
             expectedKind = "TUT"
 
-        if slot not in registeredSlots:
+        if self.slotKinds.get(slot) != expectedKind:
             return False
 
         if slot.kind != expectedKind:
@@ -395,15 +521,12 @@ class ConstraintChecker:
                 return False
 
         # C8: every mandatory assignment for this component must match
-        for fixedComponent, fixedSlot in self.prob.partial:
-            if fixedComponent is not component:
-                continue
-
+        for fixedSlot in self.fixedSlots.get(component, []):
             if fixedSlot is not slot:
                 return False
 
         # C9: unwanted slots
-        if (component, slot) in self.prob.unwanted:
+        if slot in self.unwantedSlots.get(component, []):
             return False
 
         # C10: evening sections and their attached tutorials
@@ -418,11 +541,6 @@ class ConstraintChecker:
                     return False
 
         # C13: special assessments meet Tuesday/Thursday 18:00-19:00
-        assessmentCourses = {
-            851: 351,
-            913: 413,
-        }
-
         if component in self.prob.special_bookings:
             if slot.day != "TU":
                 return False
@@ -433,106 +551,12 @@ class ConstraintChecker:
             if slot.end != 19 * 60:
                 return False
 
-        # C7: incompatibilities that involve this component
-        for firstComponent, secondComponent in self.prob.not_compatible:
-            if firstComponent is secondComponent:
-                return False
-
-            if firstComponent is component:
-                otherComponent = secondComponent
-            elif secondComponent is component:
-                otherComponent = firstComponent
-            else:
-                continue
-
+        # C6, C7, C11, C13: only look at classes this one could actually clash with
+        for otherComponent in self.clashes.get(component, []):
             if otherComponent not in placements:
                 continue
 
             if slot.overlaps(placements[otherComponent]):
-                return False
-
-        # C6: a tutorial against its lectures, or a lecture against its tutorials
-        if component.is_lecture():
-            others = self.prob.tutorials
-        else:
-            others = self.prob.lectures
-
-        for otherComponent in others:
-            if otherComponent not in placements:
-                continue
-
-            if otherComponent.program != component.program:
-                continue
-
-            if otherComponent.number != component.number:
-                continue
-
-            if component.is_lecture():
-                lecture = component
-                tutorial = otherComponent
-            else:
-                lecture = otherComponent
-                tutorial = component
-
-            if tutorial.lec_section is not None:
-                if tutorial.lec_section != lecture.section:
-                    continue
-
-            if slot.overlaps(placements[otherComponent]):
-                return False
-
-        # C11: a 500-level lecture against the other 500-level lectures
-        if component.is_lecture():
-            if 500 <= component.number < 600:
-                for otherLecture in self.prob.lectures:
-                    if otherLecture is component:
-                        continue
-
-                    if otherLecture not in placements:
-                        continue
-
-                    if otherLecture.number < 500:
-                        continue
-
-                    if otherLecture.number >= 600:
-                        continue
-
-                    if slot.overlaps(placements[otherLecture]):
-                        return False
-
-        # C13: an assessment and the components of its source course
-        for booking in self.prob.special_bookings:
-            sourceNumber = assessmentCourses.get(booking.number)
-
-            if sourceNumber is None:
-                continue
-
-            if booking is component:
-                for otherComponent in self.prob.components:
-                    if otherComponent not in placements:
-                        continue
-
-                    if otherComponent.program != "CPSC":
-                        continue
-
-                    if otherComponent.number != sourceNumber:
-                        continue
-
-                    if slot.overlaps(placements[otherComponent]):
-                        return False
-
-                continue
-
-            if component.program != "CPSC":
-                continue
-
-            if component.number != sourceNumber:
-                continue
-
-            if booking not in placements:
-                continue
-
-            if slot.overlaps(placements[booking]):
                 return False
 
         return True
