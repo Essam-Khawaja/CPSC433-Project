@@ -1,0 +1,32 @@
+Name:
+39_weights_1
+
+Lecture slots:
+MO, 8:00, 2, 1, 0
+MO, 9:00, 2, 1, 0
+
+Tutorial slots:
+
+
+Lectures:
+CPSC 231 LEC 01, false
+CPSC 231 LEC 02, false
+
+Tutorials:
+
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+MO, 8:00, CPSC 231 LEC 01, 30
+MO, 8:00, CPSC 231 LEC 02, 30
+
+Pair:
+CPSC 231 LEC 01, CPSC 231 LEC 02
+
+Partial assignments:
+

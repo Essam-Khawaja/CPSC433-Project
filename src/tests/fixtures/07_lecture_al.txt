@@ -1,0 +1,32 @@
+Name:
+07_lecture_al
+
+Lecture slots:
+MO, 8:00, 2, 0, 1
+MO, 9:00, 2, 0, 1
+
+Tutorial slots:
+
+
+Lectures:
+CPSC 231 LEC 01, true
+CPSC 251 LEC 01, true
+DATA 201 LEC 01, false
+
+Tutorials:
+
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+

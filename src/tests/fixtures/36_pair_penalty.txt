@@ -1,0 +1,40 @@
+Name:
+36_pair_penalty
+
+Lecture slots:
+MO, 8:00, 2, 0, 0
+MO, 9:00, 2, 0, 0
+
+Tutorial slots:
+MO, 8:00, 2, 0, 0
+MO, 9:00, 2, 0, 0
+FR, 8:00, 2, 0, 0
+FR, 10:00, 2, 0, 0
+
+Lectures:
+CPSC 231 LEC 01, false
+CPSC 251 LEC 01, false
+
+Tutorials:
+CPSC 231 LEC 01 TUT 01, false
+CPSC 251 LEC 01 LAB 01, false
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+CPSC 231 LEC 01, CPSC 251 LEC 01
+CPSC 231 LEC 01, CPSC 231 LEC 01 TUT 01
+CPSC 231 LEC 01 TUT 01, CPSC 251 LEC 01 LAB 01
+
+Partial assignments:
+CPSC 231 LEC 01, MO, 8:00
+CPSC 251 LEC 01, MO, 9:00
+CPSC 231 LEC 01 TUT 01, MO, 9:00
+CPSC 251 LEC 01 LAB 01, FR, 10:00

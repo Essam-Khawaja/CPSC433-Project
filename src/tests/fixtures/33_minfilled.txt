@@ -1,0 +1,31 @@
+Name:
+33_minfilled
+
+Lecture slots:
+MO, 8:00, 3, 3, 0
+MO, 9:00, 2, 2, 0
+
+Tutorial slots:
+FR, 10:00, 3, 2, 0
+
+Lectures:
+CPSC 231 LEC 01, false
+CPSC 251 LEC 01, false
+
+Tutorials:
+CPSC 251 LEC 01 LAB 01, false
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+

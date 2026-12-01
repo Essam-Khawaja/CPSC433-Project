@@ -1,0 +1,29 @@
+Name:
+02_empty
+
+Lecture slots:
+
+
+Tutorial slots:
+
+
+Lectures:
+
+
+Tutorials:
+
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+

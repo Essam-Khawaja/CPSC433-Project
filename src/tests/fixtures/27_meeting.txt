@@ -1,0 +1,30 @@
+Name:
+27_meeting
+
+Lecture slots:
+TU, 11:00, 2, 0, 0
+TU, 9:30, 2, 0, 0
+
+Tutorial slots:
+TU, 11:00, 2, 0, 0
+
+Lectures:
+CPSC 231 LEC 01, false
+
+Tutorials:
+CPSC 251 LEC 01 LAB 01, false
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+TU, 11:00, CPSC 231 LEC 01, 9
+
+Pair:
+
+
+Partial assignments:
+

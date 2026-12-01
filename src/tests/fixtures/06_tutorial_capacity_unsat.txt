@@ -1,0 +1,30 @@
+Name:
+06_tutorial_capacity_unsat
+
+Lecture slots:
+
+
+Tutorial slots:
+MO, 8:00, 1, 0, 0
+
+Lectures:
+
+
+Tutorials:
+CPSC 231 LEC 01 TUT 01, false
+CPSC 251 LEC 01 LAB 01, false
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+

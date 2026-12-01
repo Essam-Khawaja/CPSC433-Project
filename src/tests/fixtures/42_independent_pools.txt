@@ -1,0 +1,29 @@
+Name:
+42_independent_pools
+
+Lecture slots:
+MO, 8:00, 1, 0, 0
+
+Tutorial slots:
+MO, 8:00, 1, 0, 0
+
+Lectures:
+CPSC 231 LEC 01, false
+
+Tutorials:
+CPSC 251 LEC 01 LAB 01, false
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+

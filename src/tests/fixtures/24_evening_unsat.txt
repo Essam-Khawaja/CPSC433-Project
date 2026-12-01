@@ -1,0 +1,30 @@
+Name:
+24_evening_unsat
+
+Lecture slots:
+MO, 8:00, 2, 0, 0
+MO, 9:00, 2, 0, 0
+
+Tutorial slots:
+
+
+Lectures:
+CPSC 231 LEC 91, false
+
+Tutorials:
+
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+

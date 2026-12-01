@@ -1,0 +1,30 @@
+Name:
+41_zero_capacity
+
+Lecture slots:
+MO, 8:00, 0, 0, 0
+MO, 9:00, 2, 0, 0
+
+Tutorial slots:
+
+
+Lectures:
+CPSC 231 LEC 01, false
+
+Tutorials:
+
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+

@@ -1,0 +1,32 @@
+Name:
+34_preferences
+
+Lecture slots:
+MO, 8:00, 2, 0, 0
+MO, 9:00, 2, 0, 0
+
+Tutorial slots:
+
+
+Lectures:
+CPSC 231 LEC 01, false
+
+Tutorials:
+
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+MO, 8:00, CPSC 231 LEC 01, 5
+MO, 9:00, CPSC 231 LEC 01, 12
+MO, 10:00, CPSC 231 LEC 01, 99
+
+Pair:
+
+
+Partial assignments:
+

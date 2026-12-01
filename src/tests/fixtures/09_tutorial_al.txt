@@ -1,0 +1,31 @@
+Name:
+09_tutorial_al
+
+Lecture slots:
+
+
+Tutorial slots:
+MO, 8:00, 2, 0, 0
+MO, 9:00, 2, 0, 1
+
+Lectures:
+
+
+Tutorials:
+CPSC 231 LEC 01 TUT 01, true
+CPSC 251 LEC 01 LAB 01, false
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+

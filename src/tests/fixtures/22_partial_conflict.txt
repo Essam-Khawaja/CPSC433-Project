@@ -1,0 +1,30 @@
+Name:
+22_partial_conflict
+
+Lecture slots:
+MO, 8:00, 2, 0, 0
+MO, 9:00, 2, 0, 0
+
+Tutorial slots:
+
+
+Lectures:
+CPSC 231 LEC 01, false
+
+Tutorials:
+
+
+Not compatible:
+
+
+Unwanted:
+CPSC 231 LEC 01, MO, 8:00
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+CPSC 231 LEC 01, MO, 8:00

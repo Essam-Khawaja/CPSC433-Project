@@ -1,0 +1,34 @@
+Name:
+40_whitespace
+
+Lecture slots:
+MO ,  8:00 ,  2 ,  0 ,  0
+MO ,  9:00 ,  2 ,  0 ,  0
+
+Tutorial slots:
+MO ,  8:00 ,  2 ,  0 ,  0
+MO ,  9:00 ,  2 ,  0 ,  0
+FR ,  8:00 ,  2 ,  0 ,  0
+FR ,  10:00 ,  2 ,  0 ,  0
+
+Lectures:
+CPSC 231 LEC 01 ,  false
+CPSC 251 LEC 01 ,  false
+
+Tutorials:
+CPSC 231 LEC 01 TUT 01 ,  false
+
+Not compatible:
+CPSC 231 LEC 01 ,  CPSC 251 LEC 01
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+

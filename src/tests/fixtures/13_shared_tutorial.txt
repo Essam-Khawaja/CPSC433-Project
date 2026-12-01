@@ -1,0 +1,35 @@
+Name:
+13_shared_tutorial
+
+Lecture slots:
+MO, 8:00, 2, 0, 0
+MO, 9:00, 2, 0, 0
+
+Tutorial slots:
+MO, 8:00, 2, 0, 0
+MO, 9:00, 2, 0, 0
+FR, 8:00, 2, 0, 0
+FR, 10:00, 2, 0, 0
+
+Lectures:
+CPSC 231 LEC 01, false
+CPSC 231 LEC 02, false
+
+Tutorials:
+CPSC 231 TUT 02, false
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+CPSC 231 LEC 01, MO, 8:00
+CPSC 231 LEC 02, MO, 9:00

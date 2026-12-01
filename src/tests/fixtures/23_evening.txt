@@ -1,0 +1,31 @@
+Name:
+23_evening
+
+Lecture slots:
+MO, 8:00, 2, 0, 0
+MO, 18:00, 2, 0, 0
+
+Tutorial slots:
+MO, 8:00, 2, 0, 0
+TU, 18:00, 2, 0, 0
+
+Lectures:
+CPSC 231 LEC 91, false
+
+Tutorials:
+CPSC 231 LEC 91 TUT 01, false
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+

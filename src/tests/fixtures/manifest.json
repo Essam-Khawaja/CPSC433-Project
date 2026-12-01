@@ -1,0 +1,770 @@
+[
+  {
+    "case": "01_single",
+    "description": "Single lecture",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "02_empty",
+    "description": "Empty timetable",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "03_lecture_capacity",
+    "description": "Lecture capacity forces split",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "04_lecture_capacity_unsat",
+    "description": "Too many lectures",
+    "status": "unsatisfiable",
+    "optimal_eval": null,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "05_tutorial_capacity",
+    "description": "Tutorial capacity forces split",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "06_tutorial_capacity_unsat",
+    "description": "Too many tutorials",
+    "status": "unsatisfiable",
+    "optimal_eval": null,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "07_lecture_al",
+    "description": "AL subset and non-AL share room pool",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "08_lecture_al_unsat",
+    "description": "AL capacity insufficient despite general capacity",
+    "status": "unsatisfiable",
+    "optimal_eval": null,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "09_tutorial_al",
+    "description": "AL tutorial must use AL slot",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "10_tutorial_al_unsat",
+    "description": "No AL tutorial rooms",
+    "status": "unsatisfiable",
+    "optimal_eval": null,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "11_parent_overlap",
+    "description": "Tuesday partial overlap with own lab",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "12_friday_overlap",
+    "description": "Monday lecture repeats Friday; Friday lab overlaps second hour",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "13_shared_tutorial",
+    "description": "Shared tutorial conflicts with both sections",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "14_incompatible_LL",
+    "description": "Lecture-lecture incompatibility",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "15_incompatible_LT",
+    "description": "Cross-type partial overlap",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "16_incompatible_TT",
+    "description": "Tutorial-tutorial incompatibility",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "17_incompatible_unsat",
+    "description": "Forced overlapping incompatible lectures",
+    "status": "unsatisfiable",
+    "optimal_eval": null,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "18_unwanted",
+    "description": "Unwanted overrides preference",
+    "status": "optimal",
+    "optimal_eval": 17,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "19_unwanted_unsat",
+    "description": "All slots unwanted",
+    "status": "unsatisfiable",
+    "optimal_eval": null,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "20_partial",
+    "description": "Partial assignment overrides preference",
+    "status": "optimal",
+    "optimal_eval": 12,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "21_partial_invalid",
+    "description": "Lecture assigned to tutorial-only slot",
+    "status": "error",
+    "optimal_eval": null,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "22_partial_conflict",
+    "description": "Partial assignment contradicts unwanted",
+    "status": "unsatisfiable",
+    "optimal_eval": null,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "23_evening",
+    "description": "LEC 9 prefix for lecture and linked tutorial",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "24_evening_unsat",
+    "description": "Evening lecture has no evening slot",
+    "status": "unsatisfiable",
+    "optimal_eval": null,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "25_500_level",
+    "description": "5XX across departments must differ",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "26_500_unsat",
+    "description": "5XX collision unavoidable",
+    "status": "unsatisfiable",
+    "optimal_eval": null,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "27_meeting",
+    "description": "Tuesday 11 lecture forbidden but tutorial allowed",
+    "status": "optimal",
+    "optimal_eval": 9,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "28_meeting_unsat",
+    "description": "Only forbidden lecture slot",
+    "status": "unsatisfiable",
+    "optimal_eval": null,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "29_special_851",
+    "description": "Implicit CPSC 851 conflicts with Tuesday evening lecture/lab",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "30_special_913",
+    "description": "Implicit CPSC 913 booking",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "31_special_both",
+    "description": "Both assessment bookings share capacity",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "32_special_unsat",
+    "description": "Assessment slot exists with zero capacity",
+    "status": "unsatisfiable",
+    "optimal_eval": null,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "33_minfilled",
+    "description": "Unavoidable deficits, distinct lecture/tutorial penalties",
+    "status": "optimal",
+    "optimal_eval": 64,
+    "args": [
+      2,
+      1,
+      1,
+      1,
+      7,
+      11,
+      13,
+      17
+    ]
+  },
+  {
+    "case": "34_preferences",
+    "description": "Multiple preferences: sum missed entries",
+    "status": "optimal",
+    "optimal_eval": 5,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "35_pair_satisfied",
+    "description": "Cross-type pairing with same start",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "36_pair_penalty",
+    "description": "All three pair types, each counted once",
+    "status": "optimal",
+    "optimal_eval": 63,
+    "args": [
+      1,
+      1,
+      3,
+      1,
+      10,
+      10,
+      7,
+      10
+    ]
+  },
+  {
+    "case": "37_section_pairs",
+    "description": "Three sections produce three unordered penalties",
+    "status": "optimal",
+    "optimal_eval": 42,
+    "args": [
+      1,
+      1,
+      1,
+      2,
+      10,
+      10,
+      10,
+      7
+    ]
+  },
+  {
+    "case": "38_section_soft",
+    "description": "Sections can separate",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "39_weights_0",
+    "description": "Tradeoff between spread, preferences, pairing and section separation",
+    "status": "optimal",
+    "optimal_eval": 20,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "39_weights_1",
+    "description": "Tradeoff between spread, preferences, pairing and section separation",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      0,
+      1,
+      0,
+      0,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "39_weights_2",
+    "description": "Tradeoff between spread, preferences, pairing and section separation",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      0,
+      0,
+      0,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "39_weights_3",
+    "description": "Tradeoff between spread, preferences, pairing and section separation",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      0,
+      0,
+      0,
+      0,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "40_whitespace",
+    "description": "Extra spaces around commas and blank lines",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "41_zero_capacity",
+    "description": "Explicit zero-capacity slot cannot be used",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "42_independent_pools",
+    "description": "Lecture and unrelated tutorial use separate capacity pools",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "43_original",
+    "description": "User uploaded example",
+    "status": "optimal",
+    "optimal_eval": 30,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "44_scale_20",
+    "description": "Large fixed-assignment validation; all scores zero",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  {
+    "case": "44_scale_100",
+    "description": "Large fixed-assignment validation; all scores zero",
+    "status": "optimal",
+    "optimal_eval": 0,
+    "args": [
+      1,
+      1,
+      1,
+      1,
+      10,
+      10,
+      10,
+      10
+    ]
+  }
+]

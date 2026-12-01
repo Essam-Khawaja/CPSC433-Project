@@ -1,0 +1,29 @@
+Name:
+01_single
+
+Lecture slots:
+MO, 8:00, 2, 0, 0
+
+Tutorial slots:
+
+
+Lectures:
+CPSC 231 LEC 01, false
+
+Tutorials:
+
+
+Not compatible:
+
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+

@@ -1,0 +1,30 @@
+Name:
+17_incompatible_unsat
+
+Lecture slots:
+MO, 8:00, 2, 0, 0
+
+Tutorial slots:
+
+
+Lectures:
+CPSC 231 LEC 01, false
+CPSC 251 LEC 01, false
+
+Tutorials:
+
+
+Not compatible:
+CPSC 231 LEC 01, CPSC 251 LEC 01
+
+Unwanted:
+
+
+Preferences:
+
+
+Pair:
+
+
+Partial assignments:
+
