@@ -112,6 +112,8 @@ def main():
 
     try:
         problem = readProblem(args["inputPath"])
+        checker = ConstraintChecker(problem)
+        checker.validateProblem()
     except (OSError, ValueError) as error:
         print(f"Input error: {error}", file=sys.stderr)
         return 2
@@ -120,7 +122,7 @@ def main():
     # Include this in input-error handling; report malformed definitions clearly.
     # Pass this same checker to both stages and the neighbourhood generator.
     # Keep contradictory scheduling requirements distinct from malformed input.
-    checker = ConstraintChecker(problem)
+    
     evaluator = Evaluator(
         problem=problem,
         w_minfilled=args["wMinFilled"],

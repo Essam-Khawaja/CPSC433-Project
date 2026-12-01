@@ -1,12 +1,106 @@
 """Hard constraints with one shared check for partial and complete timetables."""
 
 from core.assignment import Assignment
-
+from model.parser import toMinutes
 
 class ConstraintChecker:
     # TODO: Validate duplicate definitions and permitted slot patterns before search.
     def __init__(self, prob):
         self.prob = prob
+
+    def validateProblem(self):
+        """Raise ValueError if the problem definition is malformed."""
+
+        # A component can't be incompatible with itself.
+        for first, second in self.prob.not_compatible:
+            if first is second:
+                raise ValueError(f"{first} is listed as incompatible with itself")
+
+        # Each lecture or tutorial needs a unique ID.
+        component_ids = set()
+        for component in self.prob.components:
+            if component.id in component_ids:
+                raise ValueError(f"Duplicate component ID: {component.id}")
+            component_ids.add(component.id)
+
+        # For each slot type and day, list the valid starts, meeting days, and duration.
+        patterns = {
+            ("LEC", "MO"): (range(480, 1260, 60), {"M", "W", "F"}, 60),
+            ("LEC", "TU"): (range(480, 1200, 90), {"T", "R"}, 90),
+            ("TUT", "MO"): (range(480, 1260, 60), {"M", "W"}, 60),
+            ("TUT", "TU"): (range(480, 1260, 60), {"T", "R"}, 60),
+            ("TUT", "FR"): (range(480, 1200, 120), {"F"}, 120),
+        }
+
+        seen_slots = set()
+        for expected_kind, slots in (("LEC", self.prob.lec_slots), ("TUT", self.prob.tut_slots),):
+            for slot in slots:
+                pattern = patterns.get((slot.kind, slot.day))
+                if slot.kind != expected_kind or pattern is None:
+                    raise ValueError(f"Invalid slot kind or day: {slot}")
+
+                allowed_starts, days, duration = pattern
+                start = toMinutes(slot.start_time)
+                if (
+                    start not in allowed_starts
+                    or slot.start != start
+                    or slot.days != days
+                    or slot.end != start + duration
+                ):
+                    raise ValueError(f"Invalid slot pattern: {slot.kind} {slot}")
+
+                # Lectures and tutorials can start at the same time, so include its kind.
+                key = (slot.kind, slot.day, start)
+                if key in seen_slots:
+                    raise ValueError(f"Duplicate slot: {slot.kind} {slot}")
+                seen_slots.add(key)
+
+                # Keep the desired minimum flexible; it's a soft target.
+                capacities = (slot.max_capacity, slot.min_desired, slot.al_max_capacity)
+                if any(type(value) is not int or value < 0 for value in capacities):
+                    raise ValueError(f"Slot capacities must be nonnegative integers: {slot}")
+
+                if slot.al_max_capacity > slot.max_capacity:
+                    raise ValueError(f"Active-learning capacity exceeds total: {slot}")
+
+        # Fixed assignments must use a known component and a slot of the right type.
+        for component, slot in self.prob.partial:
+            if component not in self.prob.components:
+                raise ValueError(f"Unknown component in fixed assignment: {component}")
+
+            if component.is_lecture():
+                slots = self.prob.lec_slots
+            else:
+                slots = self.prob.tut_slots
+
+            if slot not in slots:
+                raise ValueError(f"Invalid fixed slot for {component}: {slot}")
+
+        # Work out which assessments the requested courses need.       
+        expected_bookings = set()
+        for source, assessment in ((351, 851), (413, 913)):
+            if any(
+                lecture.program == "CPSC" and lecture.number == source
+                for lecture in self.prob.lectures
+            ):
+                expected_bookings.add(f"CPSC {assessment} TUT 01")
+
+        # Check that each required assessment was added exactly once.
+        actual_bookings = set()
+        for booking in self.prob.special_bookings:
+            if booking not in self.prob.tutorials or booking not in self.prob.components:
+                raise ValueError(f"Assessment is not registered: {booking}")
+            if booking.id in actual_bookings:
+                raise ValueError(f"Duplicate assessment booking: {booking.id}")
+            actual_bookings.add(booking.id)
+
+        if actual_bookings != expected_bookings:
+            raise ValueError(
+                f"Incorrect assessment bookings: expected {sorted(expected_bookings)}, "
+                f"got {sorted(actual_bookings)}"
+            )
+
+                    
 
     def checkConstraints(self, assignment, requireComplete=False):
         """Check proposal C1-C13 using placements, not cached counts or conflicts."""
