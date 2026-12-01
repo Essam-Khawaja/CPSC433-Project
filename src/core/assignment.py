@@ -1,7 +1,5 @@
 """Timetable assignments and slot counters."""
 
-from sqlite3 import SQLITE_BUSY_SNAPSHOT
-
 # The object passed between the or-tree and the hill climber is an Assignment.
 class Assignment:
     def __init__(self) -> None:

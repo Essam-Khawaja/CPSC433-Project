@@ -173,7 +173,8 @@ def readInput(filePath: str) -> dict:
 
     currentSection = None
 
-    with open(filePath, "r", encoding="utf-8") as file:
+    # Use utf-8-sig to skip byte-order mark in text files (typically found on Windows/notepad)
+    with open(filePath, "r", encoding="utf-8-sig") as file:
         for lineNumber, rawLine in enumerate(file, start=1):
             line = rawLine.strip()
 

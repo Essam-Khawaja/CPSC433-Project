@@ -1,6 +1,7 @@
 """
 Problem instance, component domains, conflict graph, and lookups.
 """
+import sys
 
 from model.components import Tutorial
 from model.slot import Slot
@@ -99,7 +100,7 @@ class ProblemInst:
                 lecture.tutorials.append(tutorial)
 
             if len(tutorial.lectures) == 0 and tutorial not in self.special_bookings:
-                print(f"Warning: no lecture found for {tutorial}")
+                print(f"Warning: no lecture found for {tutorial}", file=sys.stderr)
 
     def addConflict(self, a, b):
         # TODO: Move conflict decisions and self-incompatibility rejection to the checker.
