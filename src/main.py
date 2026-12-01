@@ -145,6 +145,15 @@ def main():
     searchSeconds = 55
     budget = TimeBudget(searchSeconds)
 
+    # Some impossible inputs (like one lecture more than there are lecture rooms) are obvious
+    # from counting, but the OR-tree would only find out after trying every order for 55s
+    capacityProblem = checker.findCapacityProblem()
+
+    if capacityProblem is not None:
+        print("No feasible timetable exists.", file=sys.stderr)
+        print(capacityProblem, file=sys.stderr)
+        return 1
+
     # Random restarts! Small change from our proposal (Sec 5), which only does one run.
     # The hill climber can get stuck on a local optimum (43_original got stuck at 33, best is 30)
     # So we run "OR-tree then hill climb" a few times from different starting timetables

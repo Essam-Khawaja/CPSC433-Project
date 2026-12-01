@@ -10,7 +10,8 @@ whether it ran out of time, and whether it still printed a timetable.
 import sys
 import unittest
 
-from helpers import largeInput, outOfTimeNoTimetable, outOfTimeWithTimetable, runProgram
+from helpers import (largeInput, noTimetableMessage, outOfTimeNoTimetable, outOfTimeWithTimetable,
+                     runProgram)
 from reference_solver import RefProblem, instanceFromText
 
 timeLimit = 60
@@ -41,11 +42,12 @@ def checkPrintedTimetable(testCase, inputText, run, args):
 
 class TimeLimitTest(unittest.TestCase):
     def testImpossibleInputStopsInTime(self):
-        # 22+ lectures at the 500 level can never all avoid each other with only 21 lecture times,
-        # but proving that means trying a huge number of orders, so it runs into the time limit
+        # 22+ lectures at the 500 level can never all avoid each other with only 21 lecture times.
+        # The OR-tree alone would try a huge number of orders and run into the time limit, but
+        # the counting check before the search (findCapacityProblem) spots it right away
         run = runProgram(largeInput(40, fiveHundreds=22))
         self.assertEqual(run.returncode, 1, msg=run.describe())
-        self.assertIn(outOfTimeNoTimetable, run.stderr)
+        self.assertIn(noTimetableMessage, run.stderr)
         self.assertEqual(run.stdout, "")
         self.assertLess(run.elapsed, timeLimit)
 

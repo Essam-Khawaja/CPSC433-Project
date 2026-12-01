@@ -232,6 +232,95 @@ class ConstraintChecker:
                 f"got {sorted(actual_bookings)}"
             )
 
+    def findCapacityProblem(self):
+        """Quick counting checks done before the search. Returns why no timetable can exist,
+        or None if these checks can't rule one out (the OR-tree still has the final say).
+
+        Without this, an input with one class too many (17 lectures, 16 lecture rooms) makes
+        the OR-tree try every order of the same doomed placements until the 55s run out.
+        Each check here only uses rules that hold in every valid timetable, so it can
+        never call a solvable input impossible.
+        """
+        # The slots each class could use if it were the only one placed
+        # (fixed slot, unwanted, evening, AL rooms, Tuesday meeting, 851/913 time, 0-room slots)
+        emptyTimetable = Assignment()
+        options = {}
+
+        for component in self.prob.components:
+            options[component] = self.legalSlots(component, emptyTimetable)
+
+        lectures = self.prob.lectures
+        tutorials = self.prob.tutorials
+        alLectures = [lecture for lecture in lectures if lecture.al_required]
+        alTutorials = [tutorial for tutorial in tutorials if tutorial.al_required]
+        # C11: two different 500-level lectures can never share a slot (a slot overlaps itself),
+        # so each lecture slot takes at most one of them
+        fiveHundreds = [lecture for lecture in lectures if 500 <= lecture.number < 600]
+
+        def allRooms(slot):
+            return slot.max_capacity
+
+        def alRooms(slot):
+            return slot.al_max_capacity
+
+        def oneRoom(slot):
+            return min(1, slot.max_capacity)
+
+        checks = (
+            (lectures, allRooms, "lectures fit in the lecture rooms they're allowed to use"),
+            (tutorials, allRooms, "tutorials fit in the tutorial rooms they're allowed to use"),
+            (alLectures, alRooms, "active learning lectures fit in the active learning rooms they're allowed to use"),
+            (alTutorials, alRooms, "active learning tutorials fit in the active learning rooms they're allowed to use"),
+            (fiveHundreds, oneRoom, "500-level lectures can each get a lecture slot of their own"),
+        )
+
+        for components, roomsIn, what in checks:
+            placed = self.mostThatFit(components, options, roomsIn)
+
+            if placed < len(components):
+                return f"Only {placed} of {len(components)} {what}."
+
+        return None
+
+    def mostThatFit(self, components, options, roomsIn):
+        """How many of these classes can be placed at once if the only rule is the room count
+        roomsIn(slot). Like the counting argument "17 lectures don't fit in 16 rooms", but it
+        also knows each class can only use its own options.
+
+        This is bipartite matching: place classes one at a time, and if every slot a class can
+        use is full, try to bump someone already there into another slot they can use.
+        """
+        using = {}  # slot -> classes we've put there so far
+
+        def tryToPlace(component, visited):
+            for slot in options[component]:
+                if slot in visited:
+                    continue
+
+                visited.add(slot)
+                users = using.setdefault(slot, [])
+
+                # A free room, easy
+                if len(users) < roomsIn(slot):
+                    users.append(component)
+                    return True
+
+                # Full, but maybe someone here can move somewhere else to make room
+                for index, other in enumerate(users):
+                    if tryToPlace(other, visited):
+                        users[index] = component
+                        return True
+
+            return False
+
+        placed = 0
+
+        for component in components:
+            if tryToPlace(component, set()):
+                placed = placed + 1
+
+        return placed
+
     def checkConstraints(self, assignment, requireComplete=False):
         """Check proposal C1-C13 using placements, not cached counts or conflicts."""
         # Find all the placements in the problem
