@@ -4,13 +4,14 @@
 from setbased.set_result import SetResult
 from core.assignment import Assignment
 from ortree.or_result import OrResult
+import random
 import sys
 
 # All of our lovely classes.
 from model.components import Component
 from core.constraint_checker import ConstraintChecker
 from core.evaluator import Evaluator
-from core.step_budget import StepBudget
+from core.time_budget import TimeBudget
 from model.parser import readInput
 from model.problem_instance import ProblemInst
 from ortree.or_tree_search import ORTreeSearch
@@ -34,8 +35,10 @@ def checkInteger(name, value) -> int:
 
 # Check if the argument is in format.
 def checkArgs(arguments) -> dict:
-    if len(arguments) != 9:
-        raise ValueError("Expected an input filename and eight numeric arguments")
+    # The instructions say extra arguments can come after the first 9, so only too few is a problem
+    # zip below only reads the first 8 numbers, so any extras just get ignored
+    if len(arguments) < 9:
+        raise ValueError("Expected an input filename and at least eight numeric arguments")
 
     numericNames = (
         "wMinFilled",
@@ -135,37 +138,75 @@ def main():
         pen_section=args["penSection"],
     )
 
-    # TODO: Use the shared elapsed-time limit promised in proposal Secs. 3 and 8.
-    # 1. Set a deadline using a monotonic clock before starting OR-tree search.
-    # 2. Pass the same deadline through both search stages; do not restart the timer.
-    # 3. On expiry, report an early stop, not infeasibility or optimality.
-    # 4. Return the best complete valid timetable if one has been found.
-    # The current step limit is not an elapsed-time limit; update timeout messages too.
-    budget = StepBudget(100000)
+    # Time limit for the whole search, like we promised in the proposal (Sec 3 and 8)
+    # 60 seconds is our max, so we stop at 55 to leave a few seconds for reading and printing
+    # Both searches share this one budget, the timer doesn't restart between them
+    searchSeconds = 55
+    budget = TimeBudget(searchSeconds)
 
-    # The separate OrResult class makes it easy to get back the assignment that is valid
-    orSearch: ORTreeSearch = ORTreeSearch(problem, checker, budget)
-    orResult: OrResult = orSearch.search()
+    # Random restarts! Small change from our proposal (Sec 5), which only does one run.
+    # The hill climber can get stuck on a local optimum (43_original got stuck at 33, best is 30)
+    # So we run "OR-tree then hill climb" a few times from different starting timetables
+    # and keep the best one. Run 0 is exactly the old program, so we can only get better :)
+    # The seed is fixed, so we print the same answer every time (as long as time doesn't run out)
+    restartCount = 10
+    rng = random.Random(0)
 
-    if orResult.outcome == "TIMEOUT":
+    finalResult: SetResult = None
+    ranOutOfTime = False
+
+    for run in range(restartCount + 1):
+        if budget.expired():
+            ranOutOfTime = True
+            break
+
+        # Run 0 uses the normal slot order, every run after that shuffles it
+        if run == 0:
+            orSearch: ORTreeSearch = ORTreeSearch(problem, checker, budget)
+        else:
+            orSearch: ORTreeSearch = ORTreeSearch(problem, checker, budget, rng)
+
+        # The separate OrResult class makes it easy to get back the assignment that is valid
+        orResult: OrResult = orSearch.search()
+
+        # The OR-tree tries every option, so FAILURE really means no timetable exists
+        if orResult.outcome == "FAILURE":
+            print("No feasible timetable exists.", file=sys.stderr)
+            return 1
+
+        if orResult.outcome == "TIMEOUT":
+            ranOutOfTime = True
+            break
+
+        hillClimber: SetBasedHillClimb = SetBasedHillClimb(problem, checker, evaluator, budget)
+        result: SetResult = hillClimber.search(orResult.assignment)
+
+        if result.outcome == "TIMEOUT":
+            ranOutOfTime = True
+
+        # Keep whichever run got the lowest score
+        if finalResult is None:
+            finalResult = result
+        elif result.score < finalResult.score:
+            finalResult = result
+
+        # Can't beat a 0, so no point running again
+        if finalResult.score == 0:
+            break
+
+        if ranOutOfTime:
+            break
+
+    if finalResult is None:
         print(
-            "Step budget exhausted before finding a valid timetable.",
+            "Ran out of time before finding a valid timetable.",
             file=sys.stderr,
         )
         return 1
 
-    if orResult.outcome == "FAILURE":
-        print("No feasible timetable exists.", file=sys.stderr)
-        return 1
-
-    # TODO: Update Hill Climber with random spawns and then check from there to find the lowest.
-    # Section 5 of our proposal specifies deterministic improvement from the or-tree's assigned timetable, so we don't need to randomize the starting point for now.
-    hillClimber: SetBasedHillClimb = SetBasedHillClimb(problem, checker, evaluator, budget)
-    finalResult: SetResult = hillClimber.search(orResult.assignment)
-
-    if finalResult.outcome == "TIMEOUT":
+    if ranOutOfTime:
         print(
-            "Step budget exhausted; returning the best timetable found.",
+            "Ran out of time; returning the best timetable found.",
             file=sys.stderr,
         )
 
