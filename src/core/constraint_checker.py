@@ -8,6 +8,12 @@ class ConstraintChecker:
     def __init__(self, prob):
         self.prob = prob
 
+        # Dictionary lookups are much faster than searching the component list.
+        self.knownComponents = {}
+
+        for component in self.prob.components:
+            self.knownComponents[component] = True
+
     def validateProblem(self):
         """Raise ValueError if the problem definition is malformed."""
 
@@ -76,31 +82,32 @@ class ConstraintChecker:
             if slot not in slots:
                 raise ValueError(f"Invalid fixed slot for {component}: {slot}")
 
-        # Work out which assessments the requested courses need.       
+        # Work out which assessments the requested courses need.
         expected_bookings = set()
         for source, assessment in ((351, 851), (413, 913)):
             if any(
                 lecture.program == "CPSC" and lecture.number == source
                 for lecture in self.prob.lectures
             ):
-                expected_bookings.add(f"CPSC {assessment} TUT 01")
+                expected_bookings.add(f"CPSC {assessment}")
 
         # Check that each required assessment was added exactly once.
+        # Compare by course number, since a listed booking can be named a bit differently
+        # (like "CPSC 851 LEC 01 TUT 01" instead of "CPSC 851 TUT 01")
         actual_bookings = set()
         for booking in self.prob.special_bookings:
             if booking not in self.prob.tutorials or booking not in self.prob.components:
                 raise ValueError(f"Assessment is not registered: {booking}")
-            if booking.id in actual_bookings:
+            booking_course = f"CPSC {booking.number}"
+            if booking_course in actual_bookings:
                 raise ValueError(f"Duplicate assessment booking: {booking.id}")
-            actual_bookings.add(booking.id)
+            actual_bookings.add(booking_course)
 
         if actual_bookings != expected_bookings:
             raise ValueError(
                 f"Incorrect assessment bookings: expected {sorted(expected_bookings)}, "
                 f"got {sorted(actual_bookings)}"
             )
-
-                    
 
     def checkConstraints(self, assignment, requireComplete=False):
         """Check proposal C1-C13 using placements, not cached counts or conflicts."""
@@ -109,7 +116,7 @@ class ConstraintChecker:
 
         # Check if all the components are within placements; just sanity check
         for component in placements:
-            if component not in self.prob.components:
+            if component not in self.knownComponents:
                 return False
 
         # requireComplete means we require a complete timetable
@@ -347,6 +354,189 @@ class ConstraintChecker:
 
         return True
 
+    def checkChange(self, component, slot, assignment):
+        """Smaller checkConstraints: check only the rules involving one new placement.
+
+        Assumes everything already in the assignment was valid before this placement.
+        """
+        placements = assignment.placements
+
+        if component not in self.knownComponents:
+            return False
+
+        if component in placements:
+            return False
+
+        # Correct slot type, and the slot must come from the input
+        if component.is_lecture():
+            registeredSlots = self.prob.lec_slots
+            expectedKind = "LEC"
+        else:
+            registeredSlots = self.prob.tut_slots
+            expectedKind = "TUT"
+
+        if slot not in registeredSlots:
+            return False
+
+        if slot.kind != expectedKind:
+            return False
+
+        # C1/C2: total capacity, including active-learning components
+        if assignment.counts.get(slot, 0) + 1 > slot.max_capacity:
+            return False
+
+        if component.al_required:
+            # C5: active-learning availability
+            if slot.al_max_capacity <= 0:
+                return False
+
+            # C3/C4: active-learning capacity
+            if assignment.al_counts.get(slot, 0) + 1 > slot.al_max_capacity:
+                return False
+
+        # C8: every mandatory assignment for this component must match
+        for fixedComponent, fixedSlot in self.prob.partial:
+            if fixedComponent is not component:
+                continue
+
+            if fixedSlot is not slot:
+                return False
+
+        # C9: unwanted slots
+        if (component, slot) in self.prob.unwanted:
+            return False
+
+        # C10: evening sections and their attached tutorials
+        if component.is_evening:
+            if slot.start < 18 * 60:
+                return False
+
+        # C12: Tuesday/Thursday department meeting
+        if component.is_lecture():
+            if slot.day == "TU":
+                if slot.start == 11 * 60:
+                    return False
+
+        # C13: special assessments meet Tuesday/Thursday 18:00-19:00
+        assessmentCourses = {
+            851: 351,
+            913: 413,
+        }
+
+        if component in self.prob.special_bookings:
+            if slot.day != "TU":
+                return False
+
+            if slot.start != 18 * 60:
+                return False
+
+            if slot.end != 19 * 60:
+                return False
+
+        # C7: incompatibilities that involve this component
+        for firstComponent, secondComponent in self.prob.not_compatible:
+            if firstComponent is secondComponent:
+                return False
+
+            if firstComponent is component:
+                otherComponent = secondComponent
+            elif secondComponent is component:
+                otherComponent = firstComponent
+            else:
+                continue
+
+            if otherComponent not in placements:
+                continue
+
+            if slot.overlaps(placements[otherComponent]):
+                return False
+
+        # C6: a tutorial against its lectures, or a lecture against its tutorials
+        if component.is_lecture():
+            others = self.prob.tutorials
+        else:
+            others = self.prob.lectures
+
+        for otherComponent in others:
+            if otherComponent not in placements:
+                continue
+
+            if otherComponent.program != component.program:
+                continue
+
+            if otherComponent.number != component.number:
+                continue
+
+            if component.is_lecture():
+                lecture = component
+                tutorial = otherComponent
+            else:
+                lecture = otherComponent
+                tutorial = component
+
+            if tutorial.lec_section is not None:
+                if tutorial.lec_section != lecture.section:
+                    continue
+
+            if slot.overlaps(placements[otherComponent]):
+                return False
+
+        # C11: a 500-level lecture against the other 500-level lectures
+        if component.is_lecture():
+            if 500 <= component.number < 600:
+                for otherLecture in self.prob.lectures:
+                    if otherLecture is component:
+                        continue
+
+                    if otherLecture not in placements:
+                        continue
+
+                    if otherLecture.number < 500:
+                        continue
+
+                    if otherLecture.number >= 600:
+                        continue
+
+                    if slot.overlaps(placements[otherLecture]):
+                        return False
+
+        # C13: an assessment and the components of its source course
+        for booking in self.prob.special_bookings:
+            sourceNumber = assessmentCourses.get(booking.number)
+
+            if sourceNumber is None:
+                continue
+
+            if booking is component:
+                for otherComponent in self.prob.components:
+                    if otherComponent not in placements:
+                        continue
+
+                    if otherComponent.program != "CPSC":
+                        continue
+
+                    if otherComponent.number != sourceNumber:
+                        continue
+
+                    if slot.overlaps(placements[otherComponent]):
+                        return False
+
+                continue
+
+            if component.program != "CPSC":
+                continue
+
+            if component.number != sourceNumber:
+                continue
+
+            if booking not in placements:
+                continue
+
+            if slot.overlaps(placements[booking]):
+                return False
+
+        return True
+
     def allowsPlacement(self, component, slot):
         """Check the component alone, without changing any real assignment."""
         candidate = Assignment()
@@ -355,7 +545,7 @@ class ConstraintChecker:
 
     def candidateSlots(self, component):
         """Return individually allowed slots in their original order."""
-        if component not in self.prob.components:
+        if component not in self.knownComponents:
             return []
 
         if component.is_lecture():
@@ -373,21 +563,20 @@ class ConstraintChecker:
 
         return allowedSlots
 
-    # This function now just uses the checkConstraints function to work
+    # This function now uses checkChange, which only checks the new placement
     def canAssign(self, component, slot, assignment):
-        if component in assignment.placements:
-            return False
-
-        candidate = Assignment()
-        candidate.placements = assignment.placements.copy()
-        candidate.placements[component] = slot
-        return self.checkConstraints(candidate)
+        return self.checkChange(component, slot, assignment)
 
     def legalSlots(self, component, assignment):
         legalSlots = []
 
-        for slot in self.candidateSlots(component):
-            if not self.canAssign(component, slot, assignment):
+        if component.is_lecture():
+            slots = self.prob.lec_slots
+        else:
+            slots = self.prob.tut_slots
+
+        for slot in slots:
+            if not self.checkChange(component, slot, assignment):
                 continue
 
             legalSlots.append(slot)
