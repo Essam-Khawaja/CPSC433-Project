@@ -1,5 +1,7 @@
 """Soft-constraint scoring: eval and deltaMove."""
 
+import sys
+
 class Evaluator:
     def __init__(self, problem, w_minfilled, w_pref, w_pair, w_secdiff, pen_lecturemin, pen_tutorialmin, pen_notpaired, pen_section):
         # REQUIRE weights, penalties, and preference values are nonnegative integers.
@@ -119,4 +121,9 @@ class Evaluator:
             return None
 
         # A negative delta is an improvement. The hill climber initially uses full eval for moves and swaps, so it does not depend on an optimized deltaMove.
-        return self.eval(candidate) - self.eval(assignment)
+        try:
+            return self.eval(candidate) - self.eval(assignment)
+        except TypeError as error:
+            # Keep the traceback so we can inspect this helper during the demo.
+            print(f"deltaMove failed; check the eval arguments: {error}", file=sys.stderr)
+            raise

@@ -18,14 +18,8 @@ class SetBasedHillClimb:
 
 
     def search(self, initialAssignment: Assignment) -> SetResult:
-        # TODO: Finish the rename consistently; current/best are still used below. -> Done Completely
-        # 1. Initialize currentAssignment from the valid starting timetable.
-        # 2. Start each scan with bestAssignment equal to currentAssignment.
-        # 3. Generate candidates from currentAssignment; retain the lowest-score one.
-        # 4. Update currentAssignment from bestAssignment after the scan.
-        # 5. Return that same currentAssignment on every stopping path.
-        # Preserve strict improvement and retain any improvement found before timeout.
-        # Make sure it still is within hard constraints
+        # Improvement starts from a complete valid timetable supplied by OR-tree search.
+        # Every accepted move or swap must preserve that validity.
         if not self.checker.isValid(initialAssignment):
             raise ValueError("hill climbing requires a complete valid time table")
 
@@ -33,7 +27,6 @@ class SetBasedHillClimb:
         currentAssignment = initialAssignment.copy()
         currentScore = self.evaluator.eval(currentAssignment, self.problem)
 
-        # print("Starting hill-climber score:", currentScore) Kept for debugging puposes
 
         while True:
             # No need to hill climb if already optimized
@@ -42,9 +35,9 @@ class SetBasedHillClimb:
 
             bestAssignment = currentAssignment  # Stores the best assignment we have
             bestScore = currentScore    # Stores the best score we have
-            # scanComplete = True # For knowing if the loop scan is done
 
-            # Through all the candidates by the neighbourhood
+            # Compare all candidates against the same current timetable. Apply only
+            # the best strict improvement after the scan, preserving input-order ties.
             for rule in self.neighbourhood.candidateRules(currentAssignment):
                 # Check if no more budget
                 if self.budget.expired():
@@ -61,8 +54,7 @@ class SetBasedHillClimb:
                 # the last available step still pays for a full evaluation
                 candidateScore = self.evaluator.eval(candidate, self.problem)
 
-                # Update best score if its less than the current one
-                # The best score in this case would be the minimum; that is why we use less than
+                # Equal or worse candidates cannot replace the best seen so far.
                 if candidateScore < bestScore:
                     bestAssignment = candidate
                     bestScore = candidateScore

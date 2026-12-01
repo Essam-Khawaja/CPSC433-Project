@@ -33,6 +33,7 @@ Lecture Identifier, Slot day, Slot time
 Tutorial Identifier, Slot day, Slot time
 
 """
+import re
 import sys
 
 from model.components import Lecture, Tutorial
@@ -192,6 +193,10 @@ def readInput(filePath: str) -> dict:
                 header = line[:-1].strip().lower()
 
                 if header not in data:
+                    # A name can end in a colon too, like "Example:".
+                    if currentSection == "name" and not data["name"]:
+                        data["name"] = line
+                        continue
                     raise ValueError(f"Line {lineNumber}: unknown section '{line}'")
 
                 currentSection = header
@@ -256,6 +261,10 @@ def readInput(filePath: str) -> dict:
                             f"Duplicate component identifier: '{componentId}'"
                         )
 
+                    # Check the whole ID so a typo doesn't become a real class.
+                    if not re.fullmatch(r"[A-Z]+ [0-9]{3} LEC [0-9]+", componentId):
+                        raise ValueError(f"Invalid lecture identifier: '{componentId}'")
+
                     tokens = componentId.split()
                     program = tokens[0]
                     number = int(tokens[1])
@@ -276,6 +285,10 @@ def readInput(filePath: str) -> dict:
                         raise ValueError(
                             f"Duplicate component identifier: '{componentId}'"
                         )
+
+                    # Tutorials can name a lecture section, or be shared by the course.
+                    if not re.fullmatch(r"[A-Z]+ [0-9]{3} (LEC [0-9]+ )?(TUT|LAB) [0-9]+", componentId):
+                        raise ValueError(f"Invalid tutorial identifier: '{componentId}'")
 
                     tokens = componentId.split()
                     program = tokens[0]
@@ -307,6 +320,22 @@ def readInput(filePath: str) -> dict:
             else:
                 # Keep the raw fields for now; turned into objects after the whole file is read
                 data[currentSection].append(fields)
+
+    # Add missing assessments before looking up names in the rules below.
+    # ProblemInst will reuse these objects and add their fixed times and conflicts.
+    for sourceNumber, bookingNumber in ((351, 851), (413, 913)):
+        if not any(lecture.program == "CPSC" and lecture.number == sourceNumber
+                   for lecture in data["lectures"]):
+            continue
+
+        if any(tutorial.program == "CPSC" and tutorial.number == bookingNumber
+               for tutorial in data["tutorials"]):
+            continue
+
+        bookingId = f"CPSC {bookingNumber} TUT 01"
+        booking = Tutorial(bookingId, "CPSC", bookingNumber, False, None, "01")
+        data["tutorials"].append(booking)
+        components[bookingId] = booking
 
     # Turn the raw name/slot strings into objects
 

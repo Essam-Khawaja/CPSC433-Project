@@ -19,7 +19,7 @@ from ortree.or_tree_search import ORTreeSearch
 from setbased.hill_climber import SetBasedHillClimb
 from output.output_writer import OutputWriter
 
-# Helper class; returns the number if it is positive otherwise gives out an error.
+# Parse a nonnegative integer; zero is valid for disabling a penalty category.
 def checkInteger(name, value) -> int:
     # Try casting the input value from the terminal to an integer.
     try:
@@ -56,9 +56,7 @@ def checkArgs(arguments) -> dict:
     # CLI inputs should be a 1D list; this makes it easier to access.
     args = {"inputPath": arguments[0]}
 
-    # The zip function allows us to link the first item from each sequence together, then the second item from each sequence, and so on.
-    # It allows us to create a 2D array fast and then iterate over it.
-    # Essentially, this would create [(numericNames[0], arguments[0]), (numericNames[1], arguments[1]), ...], and we can iterate over that.
+    # Match each of the eight numbers to its named weight or penalty.
     for name, value in zip(numericNames, arguments[1:]):
         args[name] = checkInteger(name, value)
 
@@ -122,10 +120,7 @@ def main():
         print(f"Input error: {error}", file=sys.stderr)
         return 2
 
-    # TODO: Construct the checker and call validateProblem before either search.
-    # Include this in input-error handling; report malformed definitions clearly.
-    # Pass this same checker to both stages and the neighbourhood generator.
-    # Keep contradictory scheduling requirements distinct from malformed input.
+    # Both search stages use the same checker and scoring configuration.
     
     evaluator = Evaluator(
         problem=problem,

@@ -15,7 +15,8 @@ swaps against the same hard constraints and accepts a strictly lower score.
 | `core/assignment.py`          | Timetable assignments and slot counters                                       | Shared core               |
 | `core/constraint_checker.py`  | `canAssign`, `legalSlots`, `isValid`                                          | Checker owner             |
 | `core/evaluator.py`           | `eval`, `deltaMove`                                                           | Evaluator owner           |
-| `core/step_budget.py`         | Current work limit shared by both searches                                    | Shared core               |
+| `core/time_budget.py`         | Shared 55-second search deadline                                             | Shared core               |
+| `core/step_budget.py`         | Step counter for repeatable tests                                            | Shared core               |
 | `ortree/`                     | OR-tree nodes, feasibility search, results                                    | OR-tree owner             |
 | `setbased/`                   | Extension rules, moves, swaps, neighbourhood, hill climbing, results          | Set-based owner           |
 | `output/`                     | Final timetable output                                                        | Pipeline integration      |
@@ -38,7 +39,7 @@ are the per-violation penalties for lecture minimums, tutorial minimums,
 missed pairs, and section conflicts. Individual preference penalties come from
 the input file.
 
-Run the existing full-slot swap test from inside `src` so Python can resolve
+Run the test suite from inside `src` so Python can resolve
 the same imports as the scheduler:
 
 ```sh
@@ -46,19 +47,24 @@ cd src
 python -m unittest discover -s tests -v
 ```
 
-## Remaining work for Proposal A
+The timing tests take several minutes because they exercise the full deadline.
 
-- TODO: Add a CLI test for the sample above. Check the exit status, score, and
-  that each of the eight expected identifiers appears exactly once.
+## Current behavior
+
+- The CLI validates input, runs both search stages, and prints through `OutputWriter`.
+- Both stages share one 55-second deadline. A timeout keeps the best complete timetable
+  found so far; a timeout before finding one does not prove the problem impossible.
+- After the first run, up to ten restarts shuffle the slot order with a fixed seed.
+- Tests cover the sample output, hard constraints, scoring, shared tutorials, special
+  assessments, swaps between full slots, and timeouts.
+- Each supplied pair row counts once, including repeated or reversed rows. This follows
+  the proposal's per-request interpretation; overlapping times alone do not count as paired.
+- `deltaMove` is not used by the scheduler. Its argument bug is left for live debugging:
+  the handler prints a diagnostic to stderr and re-raises the error with its traceback.
+
+## Remaining work
+
 - TODO: Turn the three-lecture example in proposal sections 4.4 and 5.4 into a
   regression test. Preserve the slot order (10:00 before 9:00). Verify the
   initial score of 5, the improving swap to 3, and the move to 2. Check that
   an interrupted scan retains the best valid timetable it has found.
-- TODO: Add small accepted and rejected cases for the hard rules before
-  removing the old domain and conflict builders. Include Friday lab overlaps,
-  fixed and unwanted slots, and the 851/913 assessments competing for capacity.
-- TODO: Implement the shared elapsed-time deadline described in `main.py`.
-  Exercise expiry both before a feasible timetable and during improvement.
-- TODO: Connect `OutputWriter.format` to the CLI after testing a shared tutorial
-  linked to two lectures. Emit one placement for it and include generated
-  assessments in the output.

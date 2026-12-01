@@ -10,8 +10,7 @@ class NeighbourhoodGenerator:
     # Yield one candidate rule at a time for a complete, valid assignment.
     # Yielding allows us to iterate without having to store anything, since we do not exactly know how many slots there might be
     def candidateRules(self, current: Assignment):
-        # TODO: Remove the legacy domain checks for swaps once
-        # ExtensionRule.apply validates the resulting timetable.
+        # Move and Swap validate their changed placements when applied to a timetable.
         components = self.problem.components
 
         # 1. Moves: try changing one component's slot.
@@ -39,12 +38,5 @@ class NeighbourhoodGenerator:
                 # always fails. Skipping them cuts out ~38% of the tries (small speedup, but free)
                 if a.is_lecture() != b.is_lecture():
                     continue
-
-                # # Each component must be allowed to use the other's slot.
-                # if slot_b not in self.problem.domain(a):
-                #     continue
-
-                # if slot_a not in self.problem.domain(b):
-                #     continue
 
                 yield Swap(a, b)

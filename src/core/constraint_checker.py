@@ -365,8 +365,9 @@ class ConstraintChecker:
         }
         assessmentSources = {}
 
-        # I won't lie, I did not write the bottom code on my own. This is AI pseudocode, still haven't understood it
-        # It makes sure the special booking constraints work
+        # Each requested source course must have exactly one registered assessment.
+        # Record its source course here so later checks enforce the fixed time
+        # and reject overlaps with any lecture, tutorial, or lab of that course.
         for bookingNumber, sourceNumber in assessmentCourses.items():
             sourceRequested = False
 
@@ -529,8 +530,8 @@ class ConstraintChecker:
 
             fiveHundredLectures.append(lecture)
 
-        # A smarter man might be able to use sets here so that we do not have O(n^2) complexity, but I am not that man
-        # Just check to see if they overlap
+        # Check each unordered pair once: every 500-level lecture must avoid
+        # all other 500-level lectures, including those in different programs.
         for firstIndex in range(len(fiveHundredLectures)):
             firstLecture = fiveHundredLectures[firstIndex]
             firstSlot = placements[firstLecture]
