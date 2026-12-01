@@ -100,11 +100,14 @@ from .or_result import OrResult
 
 class ORTreeSearch:
 
-    def __init__(self, problem, checker, budget) -> None:
+    def __init__(self, problem, checker, budget, rng=None) -> None:
         self.problem = problem
         self.checker = checker
         self.budget = budget
         self.root = None
+        # Only used for random restarts; if we get one, we try the legal slots in a shuffled order
+        # No rng means the normal input order, exactly like before
+        self.rng = rng
 
     # Select the unassigned component that has the fewest legal slots left.
     def selectMRV(self, node: OrNode):
@@ -166,6 +169,11 @@ class ORTreeSearch:
             if component is None or not slots:
                 node.status = "no"
                 continue
+
+            # Random restarts: same legal slots, just tried in a different order
+            # so we can end up with a different valid starting timetable
+            if self.rng is not None:
+                self.rng.shuffle(slots)
 
             self.expand(node,component,slots)
 
