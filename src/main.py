@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Run OR-tree search followed by set-based improvement."""
 
 # Needed to read arguments through the command line interface.
