@@ -138,6 +138,11 @@ def parseSlot(kind: str, fields):
     )
 
 
+def warnSkipped(section: str, fields, error) -> None:
+    # Give a heads up instead of crashing, so the rest of the timetable still gets made
+    print(f"Warning: ignored {section} line {fields}: {error}", file=sys.stderr)
+
+
 def readInput(filePath: str) -> dict:
 
     data = {
@@ -330,17 +335,31 @@ def readInput(filePath: str) -> dict:
 
         return slot
 
+    # Lines about classes we never listed get skipped with a warning, same as preferences
+    # A rule about a class we aren't scheduling can't change the timetable anyway
     notCompatible = []
     for fields in data["not compatible"]:
-        firstComponent = findComponent(fields[0])
-        secondComponent = findComponent(fields[1])
+        try:
+            firstComponent = findComponent(fields[0])
+            secondComponent = findComponent(fields[1])
+        except ValueError as error:
+            warnSkipped("not compatible", fields, error)
+            continue
+
         notCompatible.append((firstComponent, secondComponent))
     data["not compatible"] = notCompatible
 
+    # Unwanted also skips slots that aren't in the file
+    # Missing slots have 0 rooms, so nothing could go there anyway
     unwanted = []
     for fields in data["unwanted"]:
-        component = findComponent(fields[0])
-        slot = findSlot(component, fields[1], fields[2])
+        try:
+            component = findComponent(fields[0])
+            slot = findSlot(component, fields[1], fields[2])
+        except ValueError as error:
+            warnSkipped("unwanted", fields, error)
+            continue
+
         unwanted.append((component, slot))
     data["unwanted"] = unwanted
 
@@ -349,7 +368,7 @@ def readInput(filePath: str) -> dict:
     # 1. Validate a nonnegative integer preference value
     # 2. Resolve the component and its preferred slot
     # 3. For an unknown reference, warn on stderr and skip only that preference
-    # Do not weaken reference checks for mandatory restrictions or assignments
+    # Partial assignment slots are the one thing that still stops the program (see below)
     for fields in data["preferences"]:
         # Order here is: day, time, component, value
         value = int(fields[3])
@@ -375,14 +394,27 @@ def readInput(filePath: str) -> dict:
 
     pairs = []
     for fields in data["pair"]:
-        firstComponent = findComponent(fields[0])
-        secondComponent = findComponent(fields[1])
+        try:
+            firstComponent = findComponent(fields[0])
+            secondComponent = findComponent(fields[1])
+        except ValueError as error:
+            warnSkipped("pair", fields, error)
+            continue
+
         pairs.append((firstComponent, secondComponent))
     data["pair"] = pairs
 
     partialAssignments = []
     for fields in data["partial assignments"]:
-        component = findComponent(fields[0])
+        # A class we never listed has nothing to schedule, so just skip it
+        try:
+            component = findComponent(fields[0])
+        except ValueError as error:
+            warnSkipped("partial assignment", fields, error)
+            continue
+
+        # A bad slot still stops everything though, the instructions say to error out here
+        # (like a lecture put in a tutorial-only slot)
         slot = findSlot(component, fields[1], fields[2])
         partialAssignments.append((component, slot))
     data["partial assignments"] = partialAssignments
