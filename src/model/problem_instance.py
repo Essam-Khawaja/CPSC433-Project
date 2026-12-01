@@ -58,7 +58,20 @@ class ProblemInst:
                 continue
 
             booking_id = f"CPSC {booking_number} TUT 01"
-            booking = next((t for t in self.tutorials if t.id == booking_id), None)
+
+            # Reuse a booking the input already listed, even if it's named a bit differently
+            # (like "CPSC 851 LEC 01 TUT 01"), so we don't end up with two of them
+            booking = None
+            for tutorial in self.tutorials:
+                if tutorial.program != "CPSC":
+                    continue
+
+                if tutorial.number != booking_number:
+                    continue
+
+                booking = tutorial
+                break
+
             if booking is None:
                 booking = Tutorial(booking_id, "CPSC", booking_number, False, None, "01")
                 self.tutorials.append(booking)
