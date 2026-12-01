@@ -164,6 +164,18 @@ class InputErrorTest(unittest.TestCase):
     def testTutorialWithoutNumber(self):
         self.assertInputError(buildInput(tutorials=["CPSC 231 LEC 01 TUT, false"]))
 
+    def testMalformedIdentifiers(self):
+        for section, identifier in (
+            ("lectures", "CPSC 231 BANANA 01"),
+            ("lectures", "CPSC 231 LEC first"),
+            ("lectures", "CPSC 231 LEC 01 extra"),
+            ("tutorials", "CPSC 231 SEM 01"),
+            ("tutorials", "CPSC 231 LEC 01 LAB first"),
+            ("tutorials", "CPSC 231 TUT 01 extra"),
+        ):
+            with self.subTest(identifier=identifier):
+                self.assertInputError(buildInput(**{section: [f"{identifier}, false"]}))
+
     def testLectureMissingBoolean(self):
         self.assertInputError(buildInput(lectures=["CPSC 231 LEC 01"]), "expected 2 fields")
 

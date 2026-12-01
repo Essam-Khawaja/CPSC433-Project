@@ -7,5 +7,5 @@ class OrResult:
         if outcome == "SUCCESS":
             self.assignment = assignment
         else:
-            # Keep assignment as None for failure and timeout makes sense
+            # Partial timetables cannot move on to hill climbing or be printed as solutions.
             self.assignment = None

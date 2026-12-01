@@ -200,6 +200,42 @@ class SpecialBookingTest(unittest.TestCase):
         self.assertEqual(self.bookingRows(run, 851), [])
         self.assertEqual(self.bookingRows(run, 913), [])
 
+    def testGeneratedBookingRulesAreNotSkipped(self):
+        # Don't list the assessment ourselves; the parser still needs to find it.
+        for source, booking in ((351, 851), (413, 913)):
+            bookingId = f"CPSC {booking} TUT 01"
+            for rules in (
+                {"unwanted": [f"{bookingId}, TU, 18:00"]},
+                {"partial": [f"{bookingId}, MO, 8:00"]},
+                {"notCompatible": [f"{bookingId}, SENG 300 TUT 01"]},
+            ):
+                with self.subTest(booking=booking, rules=rules):
+                    rules["partial"] = rules.get("partial", []) + ["SENG 300 TUT 01, TU, 18:00"]
+                    run = self.solve(
+                        lectureSlots=["MO, 8:00, 1, 0, 0"],
+                        tutorialSlots=[eveningTutorial, "MO, 8:00, 1, 0, 0"],
+                        lectures=[f"CPSC {source} LEC 01, false"],
+                        tutorials=["SENG 300 TUT 01, false"],
+                        **rules)
+                    self.assertInfeasible(run)
+                    self.assertNotIn("ignored", run.stderr)
+
+    def testGeneratedBookingSoftRulesAreNotSkipped(self):
+        for source, booking in ((351, 851), (413, 913)):
+            with self.subTest(booking=booking):
+                bookingId = f"CPSC {booking} TUT 01"
+                run = self.assertFeasible(self.solve(
+                    lectureSlots=["MO, 8:00, 1, 0, 0"],
+                    tutorialSlots=[eveningTutorial, "MO, 8:00, 1, 0, 0"],
+                    lectures=[f"CPSC {source} LEC 01, false"],
+                    tutorials=["SENG 300 TUT 01, false"],
+                    partial=["SENG 300 TUT 01, MO, 8:00"],
+                    preferences=[f"MO, 8:00, {bookingId}, 7"],
+                    pairs=[f"{bookingId}, SENG 300 TUT 01"]))
+                self.assertEqual(run.score, 17)
+                self.assertEqual(len(self.bookingRows(run, booking)), 1)
+                self.assertNotIn("ignored", run.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
