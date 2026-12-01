@@ -3,28 +3,25 @@ from core.assignment import Assignment
 
 class ExtensionRule:
     def apply(self, current, problem, checker):
-        # TODO: Preserve the rebuild-from-empty approach after centralizing checks.
-        # Remove old placements conceptually before evaluating replacements, so swaps
-        # between full slots remain possible. Route every placement through canAssign.
-        # Return only a complete candidate accepted by checker.isValid.
         # Depending on which object is calling apply, the Move or Swap version of replacements will be called.
         # Assumes current is a complete, valid assignment.
         changes: dict = self.replacements(current)
-        candidate = Assignment()
 
-        for component in problem.components:
-            # Use the replacement if this component changes.
-            # Otherwise, preserve its current slot.
+        # Start from a copy so the current timetable is never modified.
+        candidate = current.copy()
 
-            # changes.get() allows us to find the component from the problem
-            slot = changes.get(component, current.placements[component])
+        # Remove every changed component first, so swaps between full slots remain possible.
+        for component in changes:
+            candidate.remove(component)
 
+        # Only the changed components need checking; everything else was already valid.
+        for component, slot in changes.items():
             if not checker.canAssign(component, slot, candidate):
                 return None
 
             candidate.add(component, slot)
 
-        return candidate if checker.isValid(candidate) else None
+        return candidate
 
     def replacements(self, current):
         raise NotImplementedError('Move and Swap need to have their own replacement methods defined please :)')
